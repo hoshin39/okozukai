@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🐣 こどものおこづかいちょう</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=M+PLUS+Rounded+1c:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/ja.js"></script>
+  <style>
+    :root {
+      --pink: #FF6B9D;
+      --blue: #4ECDC4;
+      --yellow: #FFD93D;
+      --green: #95E1D3;
+      --purple: #C3B1E1;
+      --orange: #FFA07A;
+      --bg: #FFF9F0;
+      --white: #FFFFFF;
+      --text: #333333;
+      --light: #888888;
+      --shadow: rgba(0,0,0,0.1);
+      --r: 16px;
+      --font: 'Noto Sans JP', sans-serif;
+      --round: 'M PLUS Rounded 1c', sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* HEADER */
+    .app-header {
+      background: linear-gradient(135deg, #FFD93D, #FF6B9D);
+      padding: 14px 20px;
+      text-align: center;
+      box-shadow: 0 4px 12px var(--shadow);
+    }
+    .app-title { font-family: var(--round); font-size: 1.7rem; font-weight: 900; color: white; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); cursor: pointer; display: inline-block; transition: opacity 0.15s; user-select: none; }
+    .app-title:hover { opacity: 0.85; }
+    .app-title:hover::after { content: ' ✏️'; font-size: 1rem; vertical-align: middle; }
+    .title-hint { font-size: 0.72rem; color: rgba(255,255,255,0.75); margin-top: 2px; }
+
+    /* TAB NAV */
+    .tab-nav { display: flex; background: white; box-shadow: 0 2px 8px var(--shadow); position: sticky; top: 0; z-index: 100; }
+    .tab-btn { flex: 1; padding: 10px 4px; border: none; background: transparent; cursor: pointer; font-family: var(--font); font-size: 0.7rem; color: var(--light); display: flex; flex-direction: column; align-items: center; gap: 2px; transition: all 0.2s; border-bottom: 3px solid transparent; }
+    .tab-btn .ti { font-size: 1.3rem; }
+    .tab-btn.active { color: var(--pink); border-bottom-color: var(--pink); background: #FFF5F8; }
+
+    /* TAB CONTENT */
+    .tab-content { display: none; padding: 16px; max-width: 1200px; margin: 0 auto; }
+    .tab-content.active { display: block; }
+
+    /* CARDS */
+    .card { background: white; border-radius: var(--r); padding: 20px; margin-bottom: 16px; box-shadow: 0 4px 16px var(--shadow); }
+    .card-title { font-family: var(--round); font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; }
+
+    /* BALANCE */
+    .balance-card { background: linear-gradient(135deg, #667eea, #764ba2); border-radius: var(--r); padding: 24px; text-align: center; color: white; margin-bottom: 16px; box-shadow: 0 8px 24px rgba(102,126,234,0.4); }
+    .balance-label { font-size: 1rem; opacity: 0.9; margin-bottom: 6px; }
+    .balance-amount { font-family: var(--round); font-size: 3rem; font-weight: 900; }
+    .balance-amount .yen { font-size: 1.8rem; }
+    .goal-mini { margin-top: 14px; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 12px; }
+    .goal-mini-label { font-size: 0.85rem; margin-bottom: 8px; }
+    .prog-bar { background: rgba(255,255,255,0.3); border-radius: 100px; height: 12px; overflow: hidden; }
+    .prog-fill { height: 100%; background: linear-gradient(90deg, #FFD93D, #FF6B9D); border-radius: 100px; transition: width 0.5s ease; }
+    .prog-text { font-size: 0.8rem; margin-top: 6px; opacity: 0.9; }
+
+    /* FORM */
+    .form-group { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--light); margin-bottom: 5px; }
+    .form-input { width: 100%; padding: 12px 14px; border: 2px solid #EEE; border-radius: 12px; font-family: var(--font); font-size: 1rem; transition: border-color 0.2s; background: white; }
+    .form-input:focus { outline: none; border-color: var(--pink); }
+    .type-group { display: flex; gap: 10px; }
+    .type-lbl { flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px; border: 2px solid #EEE; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 0.95rem; transition: all 0.2s; white-space: nowrap; gap: 4px; }
+    .type-lbl input { display: none; }
+    .type-lbl.inc { color: var(--blue); }
+    .type-lbl.exp { color: var(--pink); }
+    .type-lbl.sel-inc { border-color: var(--blue); background: rgba(78,205,196,0.1); }
+    .type-lbl.sel-exp { border-color: var(--pink); background: rgba(255,107,157,0.1); }
+    .btn-submit { width: 100%; padding: 15px; background: linear-gradient(135deg, #FFD93D, #FF6B9D); border: none; border-radius: 12px; color: white; font-family: var(--round); font-size: 1.15rem; font-weight: 900; cursor: pointer; box-shadow: 0 4px 12px rgba(255,107,157,0.4); transition: transform 0.1s, box-shadow 0.2s; margin-top: 6px; }
+    .btn-submit:active { transform: scale(0.98); }
+    .btn-submit:hover { box-shadow: 0 6px 20px rgba(255,107,157,0.5); }
+
+    /* PC LAYOUT */
+    @media (min-width: 1024px) {
+      .home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+      .tab-content { padding: 24px; }
+    }
+
+    /* RECORDS */
+    .rec-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .view-toggle { display: flex; gap: 6px; }
+    .btn-view { padding: 6px 12px; border: 2px solid #EEE; border-radius: 8px; background: white; cursor: pointer; font-size: 0.82rem; transition: all 0.2s; font-family: var(--font); }
+    .btn-view.active { border-color: var(--pink); background: rgba(255,107,157,0.1); color: var(--pink); font-weight: 700; }
+    .rec-item { display: flex; align-items: center; padding: 11px 4px; border-bottom: 1px solid #F5F5F5; gap: 10px; animation: slideIn 0.3s ease; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: translateX(0); } }
+    .rec-emoji { font-size: 1.4rem; flex-shrink: 0; }
+    .rec-info { flex: 1; min-width: 0; }
+    .rec-cat { font-weight: 700; font-size: 0.9rem; }
+    .rec-detail { font-size: 0.78rem; color: var(--light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rec-amt { font-family: var(--round); font-weight: 900; font-size: 1rem; flex-shrink: 0; }
+    .rec-amt.income { color: var(--blue); }
+    .rec-amt.expense { color: var(--pink); }
+    .btn-del { background: none; border: none; cursor: pointer; font-size: 1rem; color: #CCC; transition: color 0.2s; padding: 4px; flex-shrink: 0; }
+    .btn-del:hover { color: var(--pink); }
+    .empty { text-align: center; padding: 36px 16px; color: var(--light); }
+    .empty .ee { font-size: 3rem; margin-bottom: 10px; }
+
+    /* CALENDAR */
+    .cal-view { display: none; }
+    .cal-view.active { display: block; }
+    .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .cal-nav { background: none; border: none; cursor: pointer; font-size: 1.4rem; padding: 4px 8px; border-radius: 8px; }
+    .cal-nav:hover { background: #F0F0F0; }
+    .cal-month { font-family: var(--round); font-weight: 700; font-size: 1.05rem; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+    .cal-dh { text-align: center; font-size: 0.72rem; color: var(--light); padding: 4px 0; font-weight: 700; }
+    .cal-day { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px; cursor: pointer; font-size: 0.82rem; transition: background 0.2s; }
+    .cal-day:hover { background: #F5F5F5; }
+    .cal-day.today { background: #FFF9C4; font-weight: 700; }
+    .cal-day.other { color: #CCC; }
+    .cal-dots { display: flex; gap: 2px; margin-top: 1px; }
+    .dot { width: 5px; height: 5px; border-radius: 50%; }
+    .dot.income { background: var(--blue); }
+    .dot.expense { background: var(--pink); }
+    .cal-day-recs { margin-top: 12px; padding: 12px; background: #FFF5F8; border-radius: 12px; }
+
+    /* CHARTS */
+    .chart-comment { text-align: center; font-size: 0.92rem; color: var(--pink); font-weight: 700; margin-bottom: 12px; padding: 8px; background: #FFF5F8; border-radius: 8px; }
+
+    /* GOAL */
+    .goal-pbar { background: #EEE; border-radius: 100px; height: 22px; overflow: hidden; margin: 12px 0; }
+    .goal-pfill { height: 100%; background: linear-gradient(90deg, #4ECDC4, #FFD93D, #FF6B9D); border-radius: 100px; transition: width 0.8s ease; }
+    .goal-stats { display: flex; justify-content: space-between; font-size: 0.83rem; color: var(--light); }
+    .goal-ach { text-align: center; font-size: 1.05rem; color: var(--pink); font-weight: 700; margin-top: 8px; }
+
+    /* SCREEN FLASH */
+    .screen-flash { position: fixed; inset: 0; pointer-events: none; z-index: 4000; opacity: 0; border-radius: 0; }
+    @keyframes flashAnim { 0% { opacity: 0.65; } 100% { opacity: 0; } }
+
+    /* CONFETTI */
+    .confetti-piece { position: fixed; pointer-events: none; z-index: 3500; animation: confettiFall linear forwards; }
+    @keyframes confettiFall { 0% { transform: translateY(-20px) rotate(0deg); opacity: 1; } 100% { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+
+    /* CELEBRATION OVERLAY */
+    #celeb-overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 4500; pointer-events: none; }
+    .celeb-text { font-family: var(--round); font-size: 2.8rem; font-weight: 900; color: white; text-shadow: 3px 3px 10px rgba(0,0,0,0.5), 0 0 30px rgba(255,217,61,0.9); animation: celebPop 3s ease forwards; text-align: center; line-height: 1.4; }
+    @keyframes celebPop { 0% { opacity: 0; transform: scale(0.4); } 25% { opacity: 1; transform: scale(1.15); } 55% { opacity: 1; transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
+
+    /* SETTINGS */
+    .btn-set { width: 100%; padding: 13px; border: 2px solid; border-radius: 12px; font-family: var(--font); font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-bottom: 10px; transition: all 0.2s; }
+    .btn-export { border-color: var(--blue); color: var(--blue); background: rgba(78,205,196,0.08); }
+    .btn-import { border-color: var(--purple); color: var(--purple); background: rgba(195,177,225,0.08); }
+    .btn-reset { border-color: var(--pink); color: var(--pink); background: rgba(255,107,157,0.08); }
+    /* TOGGLE SWITCH */
+    .toggle-wrap { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
+    .toggle-info .t-lbl { font-weight: 700; font-size: 0.95rem; }
+    .toggle-info .t-sub { font-size: 0.78rem; color: var(--light); margin-top: 3px; }
+    .sw { position: relative; display: inline-block; width: 52px; height: 28px; flex-shrink: 0; }
+    .sw input { display: none; }
+    .sw-track { position: absolute; cursor: pointer; inset: 0; background: #CCC; border-radius: 28px; transition: 0.3s; }
+    .sw-track::before { content: ''; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: 0.3s; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+    .sw input:checked + .sw-track { background: var(--pink); }
+    .sw input:checked + .sw-track::before { transform: translateX(24px); }
+
+    /* WISH LIST */
+    .btn-add-wish { width: 100%; padding: 14px; border: 2px dashed #DDD; border-radius: 14px; background: white; cursor: pointer; font-family: var(--font); font-size: 0.95rem; color: var(--light); transition: all 0.2s; margin-bottom: 14px; }
+    .btn-add-wish:hover { border-color: var(--pink); color: var(--pink); background: #FFF5F8; }
+    .wish-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
+    .wish-card { border-radius: 14px; border: 2px solid #EEE; overflow: hidden; background: white; transition: box-shadow 0.2s; }
+    .wish-card:hover { box-shadow: 0 6px 20px var(--shadow); }
+    .wish-photo { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+    .wish-no-photo { width: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 2.8rem; background: #FFF0F5; }
+    .wish-body { padding: 10px; }
+    .wish-name { font-weight: 700; font-size: 0.88rem; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wish-price { font-family: var(--round); font-size: 1rem; font-weight: 900; color: var(--pink); margin-bottom: 8px; }
+    .wish-actions { display: flex; gap: 6px; }
+    .btn-wg { flex: 1; padding: 7px 4px; background: linear-gradient(135deg, #FFD93D, #FF6B9D); border: none; border-radius: 8px; color: white; font-family: var(--round); font-size: 0.72rem; font-weight: 700; cursor: pointer; line-height: 1.2; }
+    .btn-wd { padding: 7px 9px; border: 2px solid #EEE; border-radius: 8px; background: white; cursor: pointer; font-size: 0.85rem; color: #CCC; }
+    .btn-wd:hover { color: var(--pink); border-color: var(--pink); }
+    /* WISH MODAL PHOTO */
+    .wish-ph-wrap { width: 100%; aspect-ratio: 1; border-radius: 12px; overflow: hidden; margin-bottom: 12px; cursor: pointer; border: 2px dashed #DDD; display: flex; align-items: center; justify-content: center; background: #FFF9F0; font-size: 3rem; transition: border-color 0.2s; }
+    .wish-ph-wrap:hover { border-color: var(--pink); }
+    .wish-ph-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* MODALS */
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+    .overlay.active { display: flex; }
+    .modal-box { background: white; border-radius: var(--r); padding: 28px; max-width: 340px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: popIn 0.2s ease; }
+    @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-title { font-family: var(--round); font-size: 1.15rem; font-weight: 700; margin-bottom: 16px; text-align: center; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+    .mbtn { flex: 1; padding: 12px; border-radius: 10px; border: none; font-family: var(--font); font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+    .mbtn-cancel { background: #EEE; color: #666; }
+    .mbtn-ok { background: linear-gradient(135deg, #FFD93D, #FF6B9D); color: white; }
+    .mbtn-danger { background: var(--pink); color: white; }
+
+    /* MONEY NOTIFICATION */
+    .money-notif { position: fixed; top: -120px; left: 50%; transform: translateX(-50%); background: white; border-radius: 16px; padding: 16px 24px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.2); z-index: 2000; transition: top 0.4s cubic-bezier(0.175,0.885,0.32,1.275); border: 3px solid var(--yellow); min-width: 220px; white-space: nowrap; }
+    .money-notif.show { top: 20px; }
+
+    /* COIN BURST */
+    .coin-burst { position: fixed; pointer-events: none; z-index: 3000; }
+    .coin-p { position: absolute; font-size: 1.4rem; animation: burst 1s ease forwards; }
+    @keyframes burst { 0% { transform: translate(0,0) scale(1); opacity: 1; } 100% { transform: translate(var(--tx),var(--ty)) scale(0); opacity: 0; } }
+
+    /* RESPONSIVE */
+    @media (max-width: 480px) {
+      .app-title { font-size: 1.1rem; }
+      .balance-amount { font-size: 2.2rem; }
+      .type-lbl { font-size: 0.8rem; padding: 10px 6px; }
+      .card-title { font-size: 0.95rem; }
+      .btn-set { font-size: 0.82rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-title" id="app-title" onclick="openNameModal()">🐣 こどものおこづかいちょう</div>
+  <div class="title-hint" id="title-hint"></div>
+</header>
+
+<nav class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('home')" id="tbtn-home"><span class="ti">🏠</span><span>ホーム</span></button>
+  <button class="tab-btn" onclick="switchTab('graph')" id="tbtn-graph"><span class="ti">📊</span><span>グラフ</span></button>
+  <button class="tab-btn" onclick="switchTab('goal')" id="tbtn-goal"><span class="ti">🎯</span><span>もくひょう</span></button>
+  <button class="tab-btn" onclick="switchTab('settings')" id="tbtn-settings"><span class="ti">⚙️</span><span>せってい</span></button>
+</nav>
+
+<!-- HOME -->
+<div class="tab-content active" id="tab-home">
+  <div class="balance-card">
+    <div class="balance-label" data-tk="bal-label">💰 いまのおかね</div>
+    <div class="balance-amount"><span id="bal-val">0</span><span class="yen" data-tk="yen-sfx">えん</span></div>
+    <div class="goal-mini" id="goal-mini" style="display:none">
+      <div class="goal-mini-label">🎯 <span id="gm-name"></span>まで…</div>
+      <div class="prog-bar"><div class="prog-fill" id="gm-fill" style="width:0%"></div></div>
+      <div class="prog-text" id="gm-text"></div>
+    </div>
+  </div>
+
+  <div class="home-grid">
+    <div class="home-left">
+      <div class="card">
+        <div class="card-title" data-tk="form-title">✏️ きろくする</div>
+        <div class="form-group">
+          <label class="form-label" data-tk="lbl-date">📅 にちづけ</label>
+          <input type="text" class="form-input" id="inp-date" placeholder="日付をえらんでね" readonly>
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-tk="lbl-type">💰 しゅるい</label>
+          <div class="type-group">
+            <label class="type-lbl inc sel-inc" id="lbl-inc"><input type="radio" name="type" value="income" checked> 📈 <span data-tk="inc-label">にゅうきん</span></label>
+            <label class="type-lbl exp" id="lbl-exp"><input type="radio" name="type" value="expense"> 📉 <span data-tk="exp-label">しゅっきん</span></label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">🏷️ カテゴリ</label>
+          <select class="form-input" id="inp-cat"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-tk="lbl-amt">🔢 きんがく（えん）</label>
+          <input type="number" class="form-input" id="inp-amt" placeholder="0" min="0" inputmode="numeric">
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-tk="lbl-memo">💬 ひとことメモ（なくてもOK）</label>
+          <input type="text" class="form-input" id="inp-memo" placeholder="メモをかいてね">
+        </div>
+        <button class="btn-submit" onclick="addRecord()" data-tk="btn-submit">✅ きろくする！</button>
+      </div>
+    </div>
+
+    <div class="home-right">
+      <div class="card">
+        <div class="rec-header">
+          <div class="card-title" style="margin-bottom:0" data-tk="rec-title">📝 きろくリスト</div>
+          <div class="view-toggle">
+            <button class="btn-view active" id="vbtn-list" onclick="switchView('list')">リスト</button>
+            <button class="btn-view" id="vbtn-cal" onclick="switchView('cal')">カレンダー</button>
+          </div>
+        </div>
+        <div id="list-view"><div id="rec-list"></div></div>
+        <div class="cal-view" id="cal-view">
+          <div class="cal-head">
+            <button class="cal-nav" onclick="changeCalMonth(-1)">◀</button>
+            <div class="cal-month" id="cal-month-lbl"></div>
+            <button class="cal-nav" onclick="changeCalMonth(1)">▶</button>
+          </div>
+          <div class="cal-grid" id="cal-dh"></div>
+          <div class="cal-grid" id="cal-grid"></div>
+          <div id="cal-day-recs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GRAPH -->
+<div class="tab-content" id="tab-graph">
+  <div class="card">
+    <div class="card-title" data-tk="pie-title">🍩 なにに つかった？（ぜんきかん）</div>
+    <div class="chart-comment" id="pie-comment"></div>
+    <canvas id="pie-chart" height="280"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title" data-tk="bar-title">📊 つきごとの しゅうし</div>
+    <canvas id="bar-chart" height="260"></canvas>
+  </div>
+</div>
+
+<!-- GOAL -->
+<div class="tab-content" id="tab-goal">
+  <div class="card">
+    <div class="card-title">🛍️ ほしいものリスト</div>
+    <button class="btn-add-wish" onclick="openWishModal()">➕ ほしいものをついかする</button>
+    <div class="wish-grid" id="wish-grid"></div>
+  </div>
+  <div class="card">
+    <div class="card-title" data-tk="goal-title">🎯 ちょきんの もくひょう</div>
+    <div class="form-group">
+      <label class="form-label" data-tk="goal-name-lbl">もくひょうのなまえ</label>
+      <input type="text" class="form-input" id="goal-name" placeholder="例: ニンテンドースイッチ">
+    </div>
+    <div class="form-group">
+      <label class="form-label" data-tk="goal-amt-lbl">もくひょうきんがく（えん）</label>
+      <input type="number" class="form-input" id="goal-amt" placeholder="5000" min="1" inputmode="numeric">
+    </div>
+    <button class="btn-submit" onclick="saveGoal()" data-tk="goal-btn">🎯 もくひょうをセットする！</button>
+    <div id="goal-prog-sec" style="display:none; margin-top:18px;">
+      <div style="font-size:1.05rem;font-weight:700;margin-bottom:6px;" id="goal-disp-name"></div>
+      <div class="goal-pbar"><div class="goal-pfill" id="goal-pfill" style="width:0%"></div></div>
+      <div class="goal-stats"><span id="goal-cur"></span><span id="goal-tgt"></span></div>
+      <div class="goal-ach" id="goal-ach"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SETTINGS -->
+<div class="tab-content" id="tab-settings">
+  <div class="card">
+    <div class="card-title">🔤 ひょうじのせってい</div>
+    <div class="toggle-wrap">
+      <div class="toggle-info">
+        <div class="t-lbl">漢字モード</div>
+        <div class="t-sub">ひらがな → 漢字まじりの表示に切りかえ</div>
+      </div>
+      <label class="sw">
+        <input type="checkbox" id="kanji-toggle" onchange="toggleKanji(this.checked)">
+        <span class="sw-track"></span>
+      </label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title" data-tk="data-title">📦 データのかんり</div>
+    <button class="btn-set btn-export" onclick="exportData()" data-tk="btn-export">📤 データをほぞんする（エクスポート）</button>
+    <button class="btn-set btn-import" onclick="document.getElementById('imp-file').click()" data-tk="btn-import">📥 データをよみこむ（インポート）</button>
+    <input type="file" id="imp-file" accept=".json" style="display:none" onchange="importData(this)">
+    <button class="btn-set btn-reset" onclick="confirmAction('ぜんぶけす？','きろくがぜんぶきえます。もとにもどせません！',doReset)" data-tk="btn-reset">🗑️ ぜんぶけす（リセット）</button>
+  </div>
+  <div class="card">
+    <div class="card-title" data-tk="stats-title">📊 きろくのまとめ</div>
+    <div id="stats-sum" style="line-height:2.2;font-size:0.95rem;"></div>
+  </div>
+</div>
+
+<!-- Wish Modal -->
+<div class="overlay" id="wish-modal">
+  <div class="modal-box">
+    <div class="modal-title">🛍️ ほしいものをついか</div>
+    <div class="wish-ph-wrap" id="wish-ph-wrap" onclick="document.getElementById('wish-file').click()">
+      <span id="wish-ph-icon">📷</span>
+      <img id="wish-ph-preview" style="display:none" alt="">
+    </div>
+    <input type="file" id="wish-file" accept="image/*" style="display:none" onchange="handleWishPhoto(this)">
+    <div class="form-group">
+      <label class="form-label">なまえ</label>
+      <input type="text" class="form-input" id="wish-name-inp" placeholder="例: ニンテンドースイッチ" maxlength="20">
+    </div>
+    <div class="form-group">
+      <label class="form-label">ねだん（えん）</label>
+      <input type="number" class="form-input" id="wish-price-inp" placeholder="5000" min="0" inputmode="numeric">
+    </div>
+    <div class="modal-actions">
+      <button class="mbtn mbtn-cancel" onclick="closeWishModal()">やめる</button>
+      <button class="mbtn mbtn-ok" onclick="saveWishItem()">ついか！</button>
+    </div>
+  </div>
+</div>
+
+<!-- Name Modal -->
+<div class="overlay" id="name-modal">
+  <div class="modal-box">
+    <div class="modal-title">✏️ なまえをかえる</div>
+    <div class="form-group">
+      <label class="form-label">こどものなまえ（ひらがなでもOK！）</label>
+      <input type="text" class="form-input" id="name-input" placeholder="例: はなこ" maxlength="10">
+    </div>
+    <div class="modal-actions">
+      <button class="mbtn mbtn-cancel" onclick="closeNameModal()">やめる</button>
+      <button class="mbtn mbtn-ok" onclick="saveName()">OK！</button>
+    </div>
+  </div>
+</div>
+
+<!-- Category Modal -->
+<div class="overlay" id="cat-modal">
+  <div class="modal-box">
+    <div class="modal-title">🏷️ あたらしいカテゴリ</div>
+    <div class="form-group">
+      <label class="form-label">えもじ（1もじ）</label>
+      <input type="text" class="form-input" id="new-cat-emoji" placeholder="🌟" maxlength="2">
+    </div>
+    <div class="form-group">
+      <label class="form-label">なまえ</label>
+      <input type="text" class="form-input" id="new-cat-name" placeholder="カテゴリのなまえ">
+    </div>
+    <div class="modal-actions">
+      <button class="mbtn mbtn-cancel" onclick="closeCatModal()">やめる</button>
+      <button class="mbtn mbtn-ok" onclick="addCategory()">ついか！</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="overlay" id="conf-modal">
+  <div class="modal-box">
+    <div class="modal-title" id="conf-title"></div>
+    <p style="text-align:center;color:#888;font-size:0.88rem;" id="conf-msg"></p>
+    <div class="modal-actions">
+      <button class="mbtn mbtn-cancel" onclick="closeConf()">やめる</button>
+      <button class="mbtn mbtn-danger" id="conf-ok">けす</button>
+    </div>
+  </div>
+</div>
+
+<!-- Money Notification -->
+<div class="money-notif" id="money-notif">
+  <div style="font-size:2rem;" id="mn-emoji"></div>
+  <div style="font-weight:700;margin-top:4px;font-family:var(--round);" id="mn-text"></div>
+</div>
+
+<!-- Coin Burst -->
+<div class="coin-burst" id="coin-burst"></div>
+
+<!-- Screen Flash -->
+<div class="screen-flash" id="screen-flash"></div>
+
+<!-- Celebration Overlay -->
+<div id="celeb-overlay"></div>
+
+<script>
+// ===== DATA =====
+const DEFAULTS = {
+  childName: null,
+  useKanji: false,
+  records: [],
+  categories: {
+    income: [
+      {name:'おこづかい',emoji:'💴'},
+      {name:'おたんじょうびプレゼント',emoji:'🎂'},
+      {name:'おとしだま',emoji:'🎁'},
+      {name:'おてつだい',emoji:'📦'},
+      {name:'その他（にゅうきん）',emoji:'✨'}
+    ],
+    expense: [
+      {name:'おかし・のみもの',emoji:'🍬'},
+      {name:'おもちゃ・ゲーム',emoji:'🧸'},
+      {name:'本・まんが',emoji:'📚'},
+      {name:'ぶんぼうぐ',emoji:'🖊️'},
+      {name:'ゲームセンター',emoji:'🎮'},
+      {name:'プレゼント（だれかへ）',emoji:'💝'},
+      {name:'がまん',emoji:'💪'},
+      {name:'その他（しゅっきん）',emoji:'✨'}
+    ]
+  },
+  goal: null,
+  wishlist: [],
+  lastRecordDate: null
+};
+
+// ===== TEXTS =====
+const TEXTS = {
+  hira: {
+    'bal-label':    '💰 いまのおかね',
+    'yen-sfx':      'えん',
+    'form-title':   '✏️ きろくする',
+    'lbl-date':     '📅 にちづけ',
+    'lbl-type':     '💰 しゅるい',
+    'inc-label':    'にゅうきん',
+    'exp-label':    'しゅっきん',
+    'lbl-amt':      '🔢 きんがく（えん）',
+    'lbl-memo':     '💬 ひとことメモ（なくてもOK）',
+    'btn-submit':   '✅ きろくする！',
+    'rec-title':    '📝 きろくリスト',
+    'pie-title':    '🍩 なにに つかった？（ぜんきかん）',
+    'bar-title':    '📊 つきごとの しゅうし',
+    'goal-title':   '🎯 ちょきんの もくひょう',
+    'goal-name-lbl':'もくひょうのなまえ',
+    'goal-amt-lbl': 'もくひょうきんがく（えん）',
+    'goal-btn':     '🎯 もくひょうをセットする！',
+    'data-title':   '📦 データのかんり',
+    'btn-export':   '📤 データをほぞんする（エクスポート）',
+    'btn-import':   '📥 データをよみこむ（インポート）',
+    'btn-reset':    '🗑️ ぜんぶけす（リセット）',
+    'stats-title':  '📊 きろくのまとめ',
+  },
+  kanji: {
+    'bal-label':    '💰 今のお金',
+    'yen-sfx':      '円',
+    'form-title':   '✏️ 記録する',
+    'lbl-date':     '📅 日付',
+    'lbl-type':     '💰 種類',
+    'inc-label':    '入金',
+    'exp-label':    '出金',
+    'lbl-amt':      '🔢 金額（円）',
+    'lbl-memo':     '💬 ひとことメモ（なくてもOK）',
+    'btn-submit':   '✅ 記録する！',
+    'rec-title':    '📝 記録リスト',
+    'pie-title':    '🍩 何に使った？（全期間）',
+    'bar-title':    '📊 月ごとの収支',
+    'goal-title':   '🎯 貯金の目標',
+    'goal-name-lbl':'目標の名前',
+    'goal-amt-lbl': '目標金額（円）',
+    'goal-btn':     '🎯 目標をセットする！',
+    'data-title':   '📦 データの管理',
+    'btn-export':   '📤 データを保存する（エクスポート）',
+    'btn-import':   '📥 データを読み込む（インポート）',
+    'btn-reset':    '🗑️ 全部消す（リセット）',
+    'stats-title':  '📊 記録のまとめ',
+  }
+};
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem('okozukai_v1');
+    if (!raw) return JSON.parse(JSON.stringify(DEFAULTS));
+    const d = JSON.parse(raw);
+    if (!d.categories) d.categories = DEFAULTS.categories;
+    if (!d.records) d.records = [];
+    if (d.useKanji === undefined) d.useKanji = false;
+    if (!d.wishlist) d.wishlist = [];
+    return d;
+  } catch { return JSON.parse(JSON.stringify(DEFAULTS)); }
+}
+
+function yen() { return app.useKanji ? '円' : 'えん'; }
+function applyTexts() {
+  const t = TEXTS[app.useKanji ? 'kanji' : 'hira'];
+  Object.entries(t).forEach(([key, val]) => {
+    document.querySelectorAll(`[data-tk="${key}"]`).forEach(el => { el.textContent = val; });
+  });
+  const tog = document.getElementById('kanji-toggle');
+  if (tog) tog.checked = !!app.useKanji;
+}
+function saveData() { localStorage.setItem('okozukai_v1', JSON.stringify(app)); }
+
+let app = loadData();
+
+function getBalance() {
+  return app.records.reduce((s,r) => s + (r.type==='income' ? r.amount : -r.amount), 0);
+}
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+// ===== FLATPICKR =====
+flatpickr.localize(flatpickr.l10ns.ja);
+const fp = flatpickr('#inp-date', {
+  dateFormat: 'Y-m-d',
+  defaultDate: 'today',
+  disableMobile: false
+});
+
+// ===== TYPE RADIOS =====
+document.querySelectorAll('input[name="type"]').forEach(r => {
+  r.addEventListener('change', () => { syncTypeUI(); buildCatSelect(); });
+});
+function syncTypeUI() {
+  const t = getType();
+  document.getElementById('lbl-inc').className = 'type-lbl inc' + (t==='income' ? ' sel-inc' : '');
+  document.getElementById('lbl-exp').className = 'type-lbl exp' + (t==='expense' ? ' sel-exp' : '');
+}
+function getType() { return document.querySelector('input[name="type"]:checked').value; }
+
+// ===== CATEGORY SELECT =====
+function buildCatSelect() {
+  const sel = document.getElementById('inp-cat');
+  const t = getType();
+  sel.innerHTML = '';
+  app.categories[t].forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.name;
+    o.textContent = c.emoji + ' ' + c.name;
+    sel.appendChild(o);
+  });
+  const add = document.createElement('option');
+  add.value = '__add__';
+  add.textContent = '➕ あたらしいカテゴリをついか';
+  sel.appendChild(add);
+}
+document.getElementById('inp-cat').addEventListener('change', function() {
+  if (this.value === '__add__') { this.value = this.options[0].value; openCatModal(); }
+});
+
+// ===== ADD RECORD =====
+function addRecord() {
+  const date = document.getElementById('inp-date').value;
+  const type = getType();
+  const catName = document.getElementById('inp-cat').value;
+  const amount = parseInt(document.getElementById('inp-amt').value) || 0;
+  const memo = document.getElementById('inp-memo').value.trim();
+
+  if (!date) { alert('にちづけをえらんでね！'); return; }
+  if (!catName || catName === '__add__') { alert('カテゴリをえらんでね！'); return; }
+  if (amount < 0) { alert('きんがくは0えんいじょうにしてね！'); return; }
+
+  const cat = app.categories[type].find(c => c.name === catName);
+  if (!cat) return;
+
+  const prevBal = getBalance();
+  const goalAmt = app.goal && app.goal.amount > 0 ? app.goal.amount : null;
+  const wasGoalMet = goalAmt !== null && prevBal >= goalAmt;
+
+  app.records.push({ id: genId(), date, type, category: cat.name, categoryEmoji: cat.emoji, amount, memo, createdAt: new Date().toISOString() });
+  app.lastRecordDate = date;
+  saveData();
+
+  document.getElementById('inp-amt').value = '';
+  document.getElementById('inp-memo').value = '';
+
+  moneyEffect(amount, type === 'income');
+  renderAll();
+
+  if (type === 'income' && goalAmt !== null && !wasGoalMet && getBalance() >= goalAmt) {
+    setTimeout(() => goalAchievedEffect(), 500);
+  }
+}
+
+// ===== DELETE =====
+function deleteRecord(id) {
+  confirmAction('きろくをけす？', 'このきろくをけします。', () => {
+    app.records = app.records.filter(r => r.id !== id);
+    saveData();
+    renderAll();
+  });
+}
+
+// ===== RENDER ALL =====
+function renderAll() {
+  updateBalance();
+  updateGoalMini();
+  buildCatSelect();
+  renderList();
+}
+
+function updateBalance() {
+  document.getElementById('bal-val').textContent = getBalance().toLocaleString();
+}
+
+function updateGoalMini() {
+  const g = app.goal;
+  const el = document.getElementById('goal-mini');
+  if (!g || !g.name || !g.amount) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  const bal = Math.max(0, getBalance());
+  const pct = Math.min(100, (bal / g.amount) * 100);
+  document.getElementById('gm-name').textContent = g.name;
+  document.getElementById('gm-fill').style.width = pct + '%';
+  const rem = g.amount - bal;
+  document.getElementById('gm-text').textContent = rem > 0
+    ? `あと ${rem.toLocaleString()}${yen()}！（${Math.floor(pct)}%）`
+    : '🎉 たっせい！';
+}
+
+function renderList() {
+  const el = document.getElementById('rec-list');
+  const sorted = [...app.records].sort((a,b) => (b.date+b.createdAt) > (a.date+a.createdAt) ? 1 : -1);
+  if (!sorted.length) {
+    el.innerHTML = app.useKanji
+      ? '<div class="empty"><div class="ee">🐣</div>まだ記録がないよ！<br>最初の記録をしてみよう！</div>'
+      : '<div class="empty"><div class="ee">🐣</div>まだきろくがないよ！<br>さいしょのきろくをしてみよう！</div>';
+    return;
+  }
+  el.innerHTML = sorted.map(r => {
+    const sign = r.type==='income' ? '+' : '-';
+    const cls = r.type;
+    return `<div class="rec-item">
+      <div class="rec-emoji">${r.categoryEmoji}</div>
+      <div class="rec-info">
+        <div class="rec-cat">${r.category}</div>
+        <div class="rec-detail">${r.date.replace(/-/g,'/')}${r.memo?' · '+r.memo:''}</div>
+      </div>
+      <div class="rec-amt ${cls}">${sign}${r.amount.toLocaleString()}${yen()}</div>
+      <button class="btn-del" onclick="deleteRecord('${r.id}')">🗑️</button>
+    </div>`;
+  }).join('');
+}
+
+// ===== TAB =====
+function switchTab(t) {
+  document.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(e => e.classList.remove('active'));
+  document.getElementById('tab-' + t).classList.add('active');
+  document.getElementById('tbtn-' + t).classList.add('active');
+  if (t === 'graph') renderCharts();
+  if (t === 'goal') { renderWishList(); updateGoalProgress(); }
+  if (t === 'settings') updateStats();
+}
+
+// ===== VIEW TOGGLE =====
+function switchView(v) {
+  document.getElementById('vbtn-list').classList.toggle('active', v==='list');
+  document.getElementById('vbtn-cal').classList.toggle('active', v==='cal');
+  document.getElementById('list-view').style.display = v==='list' ? 'block' : 'none';
+  const cv = document.getElementById('cal-view');
+  cv.classList.toggle('active', v==='cal');
+  if (v==='cal') renderCal();
+}
+
+// ===== CALENDAR =====
+let calY = new Date().getFullYear(), calM = new Date().getMonth();
+function changeCalMonth(d) {
+  calM += d;
+  if (calM < 0) { calM = 11; calY--; }
+  if (calM > 11) { calM = 0; calY++; }
+  renderCal();
+}
+function renderCal() {
+  const MN = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  document.getElementById('cal-month-lbl').textContent = `${calY}年 ${MN[calM]}`;
+  const DH = ['日','月','火','水','木','金','土'];
+  document.getElementById('cal-dh').innerHTML = DH.map((d,i) =>
+    `<div class="cal-dh" style="color:${i===0?'#FF6B9D':i===6?'#4ECDC4':'#888'}">${d}</div>`).join('');
+
+  const first = new Date(calY, calM, 1).getDay();
+  const days = new Date(calY, calM+1, 0).getDate();
+  const prevDays = new Date(calY, calM, 0).getDate();
+  const today = new Date();
+
+  const rmap = {};
+  app.records.forEach(r => {
+    if (!rmap[r.date]) rmap[r.date] = {};
+    rmap[r.date][r.type] = true;
+  });
+
+  let html = '';
+  for (let i = first-1; i >= 0; i--) html += `<div class="cal-day other">${prevDays-i}</div>`;
+  for (let d = 1; d <= days; d++) {
+    const ds = `${calY}-${String(calM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const rec = rmap[ds];
+    const isToday = today.getFullYear()===calY && today.getMonth()===calM && today.getDate()===d;
+    let dots = '';
+    if (rec) {
+      if (rec.income) dots += '<div class="dot income"></div>';
+      if (rec.expense) dots += '<div class="dot expense"></div>';
+    }
+    html += `<div class="cal-day ${isToday?'today':''}" onclick="showDayRecs('${ds}')">
+      ${d}${dots ? '<div class="cal-dots">'+dots+'</div>' : ''}
+    </div>`;
+  }
+  const rem = 42 - (first + days);
+  for (let d = 1; d <= rem; d++) html += `<div class="cal-day other">${d}</div>`;
+  document.getElementById('cal-grid').innerHTML = html;
+  document.getElementById('cal-day-recs').innerHTML = '';
+}
+
+function showDayRecs(ds) {
+  const recs = app.records.filter(r => r.date === ds);
+  const el = document.getElementById('cal-day-recs');
+  const recWord = app.useKanji ? '記録' : 'きろく';
+  if (!recs.length) {
+    el.innerHTML = `<div class="cal-day-recs" style="text-align:center;color:#888;">${ds.replace(/-/g,'/')} の${recWord}はないよ</div>`;
+    return;
+  }
+  el.innerHTML = `<div class="cal-day-recs">
+    <div style="font-weight:700;margin-bottom:8px;">${ds.replace(/-/g,'/')} の${recWord}</div>
+    ${recs.map(r => `<div class="rec-item">
+      <div class="rec-emoji">${r.categoryEmoji}</div>
+      <div class="rec-info"><div class="rec-cat">${r.category}</div>${r.memo?`<div class="rec-detail">${r.memo}</div>`:''}</div>
+      <div class="rec-amt ${r.type}">${r.type==='income'?'+':'-'}${r.amount.toLocaleString()}${yen()}</div>
+    </div>`).join('')}
+  </div>`;
+}
+
+// ===== CHARTS =====
+let pieC = null, barC = null;
+function renderCharts() {
+  // Pie
+  const ctx1 = document.getElementById('pie-chart').getContext('2d');
+  const expMap = {};
+  app.records.filter(r => r.type==='expense').forEach(r => {
+    const k = r.categoryEmoji + ' ' + r.category;
+    expMap[k] = (expMap[k]||0) + r.amount;
+  });
+  const labels = Object.keys(expMap), vals = Object.values(expMap);
+  const pcomment = document.getElementById('pie-comment');
+  if (!labels.length) {
+    pcomment.textContent = app.useKanji ? 'まだ出金の記録がないよ！' : 'まだしゅっきんのきろくがないよ！';
+    if (pieC) { pieC.destroy(); pieC = null; }
+  } else {
+    const maxI = vals.indexOf(Math.max(...vals));
+    pcomment.textContent = app.useKanji
+      ? `一番使ったのは「${labels[maxI]}」！`
+      : `いちばんつかったのは「${labels[maxI]}」！`;
+    const colors = ['#FF6B9D','#4ECDC4','#FFD93D','#95E1D3','#C3B1E1','#FFA07A','#87CEEB','#98FB98'];
+    if (pieC) pieC.destroy();
+    pieC = new Chart(ctx1, {
+      type: 'doughnut',
+      data: { labels, datasets: [{ data: vals, backgroundColor: colors.slice(0,labels.length), borderWidth: 3, borderColor: 'white' }] },
+      options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { family: 'Noto Sans JP', size: 12 } } } } }
+    });
+  }
+
+  // Bar
+  const ctx2 = document.getElementById('bar-chart').getContext('2d');
+  const mmap = {};
+  app.records.forEach(r => {
+    const m = r.date.slice(0,7);
+    if (!mmap[m]) mmap[m] = {income:0, expense:0};
+    mmap[m][r.type] += r.amount;
+  });
+  const months = Object.keys(mmap).sort();
+  if (barC) barC.destroy();
+  barC = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: months.map(m => m.replace('-','/')),
+      datasets: [
+        { label: app.useKanji ? '📈 入金' : '📈 にゅうきん', data: months.map(m => mmap[m].income), backgroundColor: 'rgba(78,205,196,0.7)', borderColor: '#4ECDC4', borderWidth: 2, borderRadius: 6 },
+        { label: app.useKanji ? '📉 出金' : '📉 しゅっきん', data: months.map(m => mmap[m].expense), backgroundColor: 'rgba(255,107,157,0.7)', borderColor: '#FF6B9D', borderWidth: 2, borderRadius: 6 }
+      ]
+    },
+    options: { responsive: true, plugins: { legend: { labels: { font: { family: 'Noto Sans JP', size: 12 } } } }, scales: { y: { beginAtZero: true } } }
+  });
+}
+
+// ===== GOAL =====
+function saveGoal() {
+  const name = document.getElementById('goal-name').value.trim();
+  const amount = parseInt(document.getElementById('goal-amt').value) || 0;
+  if (!name) { alert('もくひょうのなまえをいれてね！'); return; }
+  if (amount <= 0) { alert('もくひょうきんがくをいれてね！'); return; }
+  app.goal = { name, amount };
+  saveData();
+  updateGoalProgress();
+  updateGoalMini();
+}
+
+function updateGoalProgress() {
+  const g = app.goal;
+  if (g) {
+    document.getElementById('goal-name').value = g.name;
+    document.getElementById('goal-amt').value = g.amount;
+  }
+  const sec = document.getElementById('goal-prog-sec');
+  if (!g || !g.name || !g.amount) { sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  const bal = Math.max(0, getBalance());
+  const pct = Math.min(100, (bal / g.amount) * 100);
+  document.getElementById('goal-disp-name').textContent = '🎯 ' + g.name;
+  document.getElementById('goal-pfill').style.width = pct + '%';
+  document.getElementById('goal-cur').textContent = app.useKanji ? `今: ${bal.toLocaleString()}円` : `いま: ${bal.toLocaleString()}えん`;
+  document.getElementById('goal-tgt').textContent = app.useKanji ? `目標: ${g.amount.toLocaleString()}円` : `もくひょう: ${g.amount.toLocaleString()}えん`;
+  const rem = g.amount - bal;
+  document.getElementById('goal-ach').textContent = rem <= 0
+    ? (app.useKanji ? '🎉 目標達成！すごい！' : '🎉 もくひょうたっせい！すごい！')
+    : (app.useKanji ? `あと ${rem.toLocaleString()}円で達成！（${Math.floor(pct)}%）` : `あと ${rem.toLocaleString()}えん でたっせい！（${Math.floor(pct)}%）`);
+}
+
+// ===== ANIMATION =====
+function moneyEffect(amount, isIncome) {
+  if (!isIncome) { triggerSmallBurst(); return; }
+  if (amount >= 1000) {
+    triggerCoinShower(true);
+    flashScreen();
+    showMoneyNotif('🤑', `+${amount.toLocaleString()}${yen()}！すごい！！`);
+  } else if (amount >= 500) {
+    triggerCoinShower(false);
+    showMoneyNotif('💰', `+${amount.toLocaleString()}${yen()}！やったね！`);
+  } else {
+    triggerSmallBurst();
+  }
+}
+
+function triggerSmallBurst() {
+  const btn = document.querySelector('.btn-submit');
+  const r = btn.getBoundingClientRect();
+  const cx = r.left + r.width/2, cy = r.top;
+  const con = document.getElementById('coin-burst');
+  con.style.left = cx + 'px'; con.style.top = cy + 'px';
+  con.innerHTML = '';
+  const ems = ['💰','⭐','🌟','✨','💫'];
+  for (let i = 0; i < 8; i++) {
+    const el = document.createElement('div');
+    el.className = 'coin-p';
+    el.textContent = ems[Math.floor(Math.random()*ems.length)];
+    const a = (i/8) * Math.PI * 2;
+    const d = 50 + Math.random() * 70;
+    el.style.setProperty('--tx', Math.cos(a)*d + 'px');
+    el.style.setProperty('--ty', Math.sin(a)*d - 30 + 'px');
+    el.style.animationDelay = (Math.random()*0.15) + 's';
+    con.appendChild(el);
+  }
+  setTimeout(() => con.innerHTML = '', 1200);
+}
+
+function triggerCoinShower(isLarge) {
+  const count = isLarge ? 22 : 14;
+  const ems = ['💰','⭐','🌟','✨','💫','🪙','💎','🎊'];
+  const con = document.getElementById('coin-burst');
+  const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+  con.style.left = cx + 'px'; con.style.top = cy + 'px';
+  con.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div');
+    el.className = 'coin-p';
+    el.style.fontSize = isLarge ? '2.2rem' : '1.8rem';
+    el.textContent = ems[Math.floor(Math.random()*ems.length)];
+    const a = (i/count) * Math.PI * 2;
+    const d = (isLarge ? 130 : 85) + Math.random() * (isLarge ? 130 : 85);
+    el.style.setProperty('--tx', Math.cos(a)*d + 'px');
+    el.style.setProperty('--ty', Math.sin(a)*d - 80 + 'px');
+    el.style.animationDelay = (Math.random()*0.2) + 's';
+    el.style.animationDuration = (0.9 + Math.random()*0.5) + 's';
+    con.appendChild(el);
+  }
+  setTimeout(() => con.innerHTML = '', 1600);
+}
+
+function flashScreen() {
+  const el = document.getElementById('screen-flash');
+  el.style.background = 'linear-gradient(135deg, #FFD93D88, #FF6B9D88, #4ECDC488, #C3B1E188)';
+  el.style.animation = 'none';
+  el.offsetHeight;
+  el.style.animation = 'flashAnim 0.7s ease forwards';
+}
+
+function showMoneyNotif(emoji, text) {
+  document.getElementById('mn-emoji').textContent = emoji;
+  document.getElementById('mn-text').textContent = text;
+  const el = document.getElementById('money-notif');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function goalAchievedEffect() {
+  const pieces = ['🎊','🎉','⭐','🌟','💫','🎈','🏆','✨','🪙','💰'];
+  for (let i = 0; i < 35; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.textContent = pieces[Math.floor(Math.random()*pieces.length)];
+      el.style.left = Math.random()*100 + 'vw';
+      el.style.top = '-30px';
+      el.style.fontSize = (1.2 + Math.random()*1.6) + 'rem';
+      el.style.animationDuration = (1.8 + Math.random()*2) + 's';
+      el.style.animationDelay = (Math.random()*0.3) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 4500);
+    }, i * 70);
+  }
+  flashScreen();
+  const overlay = document.getElementById('celeb-overlay');
+  overlay.innerHTML = `<div class="celeb-text">🎉 もくひょう<br>たっせい！！ 🎉</div>`;
+  setTimeout(() => { overlay.innerHTML = ''; }, 3200);
+}
+
+// ===== CATEGORY MODAL =====
+function openCatModal() {
+  document.getElementById('cat-modal').classList.add('active');
+  document.getElementById('new-cat-emoji').value = '';
+  document.getElementById('new-cat-name').value = '';
+  setTimeout(() => document.getElementById('new-cat-emoji').focus(), 100);
+}
+function closeCatModal() { document.getElementById('cat-modal').classList.remove('active'); }
+function addCategory() {
+  const emoji = document.getElementById('new-cat-emoji').value.trim() || '✨';
+  const name = document.getElementById('new-cat-name').value.trim();
+  if (!name) { alert('なまえをいれてね！'); return; }
+  const t = getType();
+  const cats = app.categories[t];
+  cats.splice(cats.length - 1, 0, { name, emoji });
+  saveData();
+  closeCatModal();
+  buildCatSelect();
+  const sel = document.getElementById('inp-cat');
+  for (let i = 0; i < sel.options.length; i++) {
+    if (sel.options[i].value === name) { sel.selectedIndex = i; break; }
+  }
+}
+
+// ===== CONFIRM MODAL =====
+function confirmAction(title, msg, cb) {
+  document.getElementById('conf-title').textContent = title;
+  document.getElementById('conf-msg').textContent = msg;
+  document.getElementById('conf-modal').classList.add('active');
+  document.getElementById('conf-ok').onclick = () => { closeConf(); cb(); };
+}
+function closeConf() { document.getElementById('conf-modal').classList.remove('active'); }
+
+// ===== SETTINGS =====
+function exportData() {
+  const blob = new Blob([JSON.stringify(app, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `okozukai_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+function importData(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const d = JSON.parse(e.target.result);
+      if (!d.records) throw 0;
+      confirmAction('データをよみこむ？', 'いまのデータがおきかわります。', () => {
+        app = d; saveData(); renderAll(); updateStats();
+        alert('よみこみができたよ！');
+      });
+    } catch { alert('ファイルがよみこめませんでした。'); }
+  };
+  reader.readAsText(f);
+  inp.value = '';
+}
+function doReset() {
+  app = JSON.parse(JSON.stringify(DEFAULTS));
+  saveData();
+  renderAll();
+  updateStats();
+  if (pieC) { pieC.destroy(); pieC = null; }
+  if (barC) { barC.destroy(); barC = null; }
+}
+function updateStats() {
+  const inc = app.records.filter(r => r.type==='income').reduce((s,r) => s+r.amount, 0);
+  const exp = app.records.filter(r => r.type==='expense').reduce((s,r) => s+r.amount, 0);
+  const k = app.useKanji;
+  document.getElementById('stats-sum').innerHTML = `
+    <div>📝 ${k?'記録の数':'きろくのかず'}: <strong>${app.records.length}${k?'回':'かい'}</strong></div>
+    <div>📈 ${k?'入金合計':'にゅうきんごうけい'}: <strong style="color:var(--blue)">${inc.toLocaleString()}${yen()}</strong></div>
+    <div>📉 ${k?'出金合計':'しゅっきんごうけい'}: <strong style="color:var(--pink)">${exp.toLocaleString()}${yen()}</strong></div>
+    <div>💰 ${k?'今の残高':'いまのざんだか'}: <strong>${getBalance().toLocaleString()}${yen()}</strong></div>
+  `;
+}
+
+// ===== WISH LIST =====
+let wishPhotoData = null;
+
+function openWishModal() {
+  wishPhotoData = null;
+  document.getElementById('wish-name-inp').value = '';
+  document.getElementById('wish-price-inp').value = '';
+  document.getElementById('wish-ph-icon').style.display = '';
+  document.getElementById('wish-ph-preview').style.display = 'none';
+  document.getElementById('wish-modal').classList.add('active');
+}
+function closeWishModal() { document.getElementById('wish-modal').classList.remove('active'); }
+
+function handleWishPhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const MAX = 480;
+      let w = img.width, h = img.height;
+      if (w > h) { if (w > MAX) { h = Math.round(h * MAX / w); w = MAX; } }
+      else        { if (h > MAX) { w = Math.round(w * MAX / h); h = MAX; } }
+      const cvs = document.createElement('canvas');
+      cvs.width = w; cvs.height = h;
+      cvs.getContext('2d').drawImage(img, 0, 0, w, h);
+      wishPhotoData = cvs.toDataURL('image/jpeg', 0.72);
+      const prev = document.getElementById('wish-ph-preview');
+      prev.src = wishPhotoData;
+      prev.style.display = 'block';
+      document.getElementById('wish-ph-icon').style.display = 'none';
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  input.value = '';
+}
+
+function saveWishItem() {
+  const name = document.getElementById('wish-name-inp').value.trim();
+  const price = parseInt(document.getElementById('wish-price-inp').value) || 0;
+  if (!name) { alert('なまえをいれてね！'); return; }
+  app.wishlist.push({ id: genId(), name, price, image: wishPhotoData, createdAt: new Date().toISOString() });
+  saveData();
+  closeWishModal();
+  renderWishList();
+}
+
+function deleteWishItem(id) {
+  confirmAction('ほしいものをけす？', 'このアイテムをけします。', () => {
+    app.wishlist = app.wishlist.filter(w => w.id !== id);
+    saveData();
+    renderWishList();
+  });
+}
+
+function setWishAsGoal(id) {
+  const item = app.wishlist.find(w => w.id === id);
+  if (!item) return;
+  app.goal = { name: item.name, amount: item.price };
+  saveData();
+  updateGoalProgress();
+  updateGoalMini();
+  document.getElementById('goal-prog-sec').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // flash feedback
+  const el = document.getElementById('goal-disp-name');
+  el.style.transition = 'none';
+  el.style.color = 'var(--pink)';
+  setTimeout(() => { el.style.transition = ''; el.style.color = ''; }, 800);
+}
+
+function renderWishList() {
+  const grid = document.getElementById('wish-grid');
+  if (!app.wishlist.length) {
+    grid.innerHTML = '<div style="text-align:center;color:#AAA;padding:20px 0;font-size:0.9rem;">まだほしいものがないよ！<br>うえのボタンからついかしてね 🛍️</div>';
+    return;
+  }
+  grid.innerHTML = app.wishlist.map(w => `
+    <div class="wish-card">
+      ${w.image
+        ? `<img class="wish-photo" src="${w.image}" alt="${w.name}">`
+        : `<div class="wish-no-photo">🛍️</div>`}
+      <div class="wish-body">
+        <div class="wish-name" title="${w.name}">${w.name}</div>
+        <div class="wish-price">${w.price > 0 ? w.price.toLocaleString() + yen() : '—'}</div>
+        <div class="wish-actions">
+          <button class="btn-wg" onclick="setWishAsGoal('${w.id}')">🎯 目標にする！</button>
+          <button class="btn-wd" onclick="deleteWishItem('${w.id}')">🗑️</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ===== KANJI TOGGLE =====
+function toggleKanji(val) {
+  app.useKanji = val;
+  saveData();
+  applyTexts();
+  renderAll();
+  updateGoalProgress();
+  updateStats();
+  if (pieC) { pieC.destroy(); pieC = null; }
+  if (barC) { barC.destroy(); barC = null; }
+}
+
+// ===== CHILD NAME =====
+function updateTitle() {
+  const name = app.childName;
+  const titleEl = document.getElementById('app-title');
+  const hintEl = document.getElementById('title-hint');
+  if (name) {
+    titleEl.textContent = `🐣 ${name}の おこづかいちょう`;
+    hintEl.textContent = '';
+  } else {
+    titleEl.textContent = '🐣 こどものおこづかいちょう';
+    hintEl.textContent = '（おしてなまえをいれてね）';
+  }
+}
+function openNameModal() {
+  document.getElementById('name-input').value = app.childName || '';
+  document.getElementById('name-modal').classList.add('active');
+  setTimeout(() => document.getElementById('name-input').focus(), 100);
+}
+function closeNameModal() { document.getElementById('name-modal').classList.remove('active'); }
+function saveName() {
+  const name = document.getElementById('name-input').value.trim();
+  app.childName = name || null;
+  saveData();
+  closeNameModal();
+  updateTitle();
+}
+document.getElementById('name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') saveName();
+  if (e.key === 'Escape') closeNameModal();
+});
+
+// Close overlays on backdrop click
+['cat-modal','conf-modal','name-modal','wish-modal'].forEach(id => {
+  document.getElementById(id).addEventListener('click', function(e) {
+    if (e.target === this) { closeCatModal(); closeConf(); closeNameModal(); closeWishModal(); }
+  });
+});
+
+// ===== INIT =====
+syncTypeUI();
+renderAll();
+updateTitle();
+applyTexts();
+</script>
+</body>
+</html>
