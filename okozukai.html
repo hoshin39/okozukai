@@ -230,6 +230,17 @@
     @keyframes sGlow { from { opacity: .75; } to { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { #season-fx * { animation: none !important; } }
 
+    /* BACKUP REMINDER */
+    #backup-banner { display: none; max-width: 1200px; margin: 12px auto 12px; padding: 0 16px; }
+    #backup-banner.show { display: block; }
+    .bb-box { background: white; border: 2px solid var(--blue); border-radius: var(--r); padding: 14px 16px; box-shadow: 0 4px 16px var(--shadow); }
+    .bb-title { font-family: var(--round); font-size: 1rem; font-weight: 900; margin-bottom: 4px; }
+    .bb-sub { font-size: 0.85rem; color: #666; line-height: 1.6; margin-bottom: 12px; }
+    .bb-actions { display: flex; gap: 10px; }
+    .bb-actions .mbtn { padding: 10px; font-size: 0.9rem; }
+    .bb-actions .mbtn-ok { background: linear-gradient(135deg, #4ECDC4, #45B7D1); }
+    .bk-last { font-size: 0.85rem; color: var(--light); margin: -2px 0 12px; line-height: 1.6; }
+
     /* MONEY NOTIFICATION */
     .money-notif { position: fixed; top: -120px; left: 50%; transform: translateX(-50%); background: white; border-radius: 16px; padding: 16px 24px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.2); z-index: 2000; transition: top 0.4s cubic-bezier(0.175,0.885,0.32,1.275); border: 3px solid var(--yellow); min-width: 220px; white-space: nowrap; }
     .money-notif.show { top: 20px; }
@@ -255,6 +266,17 @@
   <div class="app-title" id="app-title" onclick="openNameModal()">🐣 こどものおこづかいちょう</div>
   <div class="title-hint" id="title-hint"></div>
 </header>
+
+<div id="backup-banner" role="status">
+  <div class="bb-box">
+    <div class="bb-title" id="bb-title"></div>
+    <div class="bb-sub" id="bb-sub"></div>
+    <div class="bb-actions">
+      <button class="mbtn mbtn-cancel" id="bb-later" onclick="snoozeBackup()"></button>
+      <button class="mbtn mbtn-ok" id="bb-now" onclick="exportData()"></button>
+    </div>
+  </div>
+</div>
 
 <nav class="tab-nav">
   <button class="tab-btn active" onclick="switchTab('home')" id="tbtn-home"><span class="ti">🏠</span><span>ホーム</span></button>
@@ -389,6 +411,7 @@
   </div>
   <div class="card">
     <div class="card-title" data-tk="data-title">📦 データのかんり</div>
+    <div class="bk-last" id="bk-last"></div>
     <button class="btn-set btn-export" onclick="exportData()" data-tk="btn-export">📤 データをほぞんする（エクスポート）</button>
     <button class="btn-set btn-import" onclick="document.getElementById('imp-file').click()" data-tk="btn-import">📥 データをよみこむ（インポート）</button>
     <input type="file" id="imp-file" accept=".json" style="display:none" onchange="importData(this)">
@@ -689,6 +712,7 @@ function renderAll() {
   updateGoalMini();
   buildCatSelect();
   renderList();
+  updateBackupUI();
 }
 
 function updateBalance() {
@@ -1353,13 +1377,94 @@ function confirmAction(title, msg, cb) {
 }
 function closeConf() { document.getElementById('conf-modal').classList.remove('active'); }
 
+// ===== BACKUP =====
+const BACKUP_INTERVAL_DAYS = 30;   // この日数ごとにお知らせ
+const BACKUP_SNOOZE_DAYS = 7;      // 「あとで」を押したら、この日数おやすみ
+const SNOOZE_KEY = 'okozukai_backup_snooze';
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function daysBetween(a, b) {
+  const t = s => { const [y,m,d] = s.split('-').map(Number); return Date.UTC(y, m-1, d); };
+  return Math.round((t(b) - t(a)) / 86400000);
+}
+function getSnooze() { try { return localStorage.getItem(SNOOZE_KEY); } catch { return null; } }
+function setSnooze(v) { try { v ? localStorage.setItem(SNOOZE_KEY, v) : localStorage.removeItem(SNOOZE_KEY); } catch {} }
+
+// お知らせを出すべきか
+function needsBackup() {
+  if (!app.records || app.records.length === 0) return false;     // 記録がなければ不要
+  const snooze = getSnooze();
+  if (snooze && daysBetween(todayStr(), snooze) > 0) return false; // おやすみ中
+  if (!app.lastBackup) return true;                                // 一度もしてない
+  return daysBetween(app.lastBackup, todayStr()) >= BACKUP_INTERVAL_DAYS;
+}
+function updateBackupUI() {
+  const k = app.useKanji;
+  const banner = document.getElementById('backup-banner');
+  const last = document.getElementById('bk-last');
+  if (app.lastBackup) {
+    const n = Math.max(0, daysBetween(app.lastBackup, todayStr()));
+    const ago = n === 0 ? (k ? '今日' : 'きょう') : `${n}${k ? '日前' : 'にちまえ'}`;
+    last.textContent = `${k ? '最後に保存した日' : 'さいごにほぞんしたひ'}: ${app.lastBackup}（${ago}）`;
+  } else {
+    last.textContent = k ? 'まだ一度も保存していません。' : 'まだいちどもほぞんしていないよ。';
+  }
+  if (needsBackup()) {
+    document.getElementById('bb-title').textContent = k ? '💾 バックアップの時間だよ！' : '💾 バックアップのじかんだよ！';
+    document.getElementById('bb-sub').textContent = app.lastBackup
+      ? (k ? `最後に保存してから ${daysBetween(app.lastBackup, todayStr())}日たちました。記録を守るために、ファイルに保存しておこう。`
+           : `さいごにほぞんしてから ${daysBetween(app.lastBackup, todayStr())}にち たったよ。きろくをまもるために、ファイルにほぞんしておこう。`)
+      : (k ? 'まだ一度も保存していません。記録を守るために、ファイルに保存しておこう。'
+           : 'まだいちどもほぞんしていないよ。きろくをまもるために、ファイルにほぞんしておこう。');
+    document.getElementById('bb-later').textContent = k ? 'あとで' : 'あとで';
+    document.getElementById('bb-now').textContent = k ? '📤 今すぐ保存' : '📤 いますぐほぞん';
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+  }
+}
+function snoozeBackup() {
+  const d = new Date(); d.setDate(d.getDate() + BACKUP_SNOOZE_DAYS);
+  setSnooze(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);
+  updateBackupUI();
+}
+function markBackedUp() {
+  app.lastBackup = todayStr();
+  saveData();
+  setSnooze(null);
+  updateBackupUI();
+}
+
 // ===== SETTINGS =====
-function exportData() {
-  const blob = new Blob([JSON.stringify(app, null, 2)], { type: 'application/json' });
+async function exportData() {
+  // 保存した日をファイルの中にも入れておく（読みこんだあとも引きつがれる）
+  const snapshot = Object.assign({}, app, { lastBackup: todayStr() });
+  const text = JSON.stringify(snapshot, null, 2);
+  const name = `okozukai_${todayStr()}.json`;
+  const file = new File([text], name, { type: 'application/json' });
+
+  // iPhoneなどは共有シート（「ファイルに保存」）のほうが確実
+  if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+    try {
+      await navigator.share({ files: [file], title: name });
+      markBackedUp();
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;  // とちゅうでやめた → 保存あつかいにしない
+      // それ以外のエラーは、ふつうのダウンロードにきりかえる
+    }
+  }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `okozukai_${new Date().toISOString().slice(0,10)}.json`;
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  document.body.appendChild(a);
   a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  markBackedUp();
 }
 function importData(inp) {
   const f = inp.files[0]; if (!f) return;
