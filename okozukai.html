@@ -258,6 +258,90 @@
       .card-title { font-size: 0.95rem; }
       .btn-set { font-size: 0.82rem; }
     }
+
+    /* ===== SEASON THEME（12月：クリスマス） ===== */
+    body.th-xmas {
+      --pink: #D62839; --blue: #1E8C5A; --yellow: #E2B13C;
+      --bg: #0E4A33;
+      background: radial-gradient(120% 60% at 50% 0%, #17603F 0%, #0E4A33 45%, #0A3524 100%) fixed;
+    }
+    body.th-xmas .app-header {
+      position: relative; overflow: hidden;
+      background: linear-gradient(180deg, #B5132F 0%, #8E0B22 100%);
+      padding: 16px 20px 92px;
+    }
+    body.th-xmas .app-title { position: relative; z-index: 2; text-shadow: 0 2px 6px rgba(60,0,10,.45); }
+    body.th-xmas .title-hint { position: relative; z-index: 2; }
+    .xs-scene { position: absolute; left: 0; right: 0; bottom: 0; height: 108px; pointer-events: none; }
+    .xs-ground { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 40px; }
+    .xs-tree { position: absolute; bottom: 14px; height: 100px; filter: drop-shadow(0 3px 4px rgba(60,0,10,.25)); }
+    .xs-tree.big { right: 5%; }
+    .xs-tree.sm { height: 52px; bottom: 18px; opacity: .92; }
+    .xs-snowman { position: absolute; left: 5%; bottom: 10px; height: 72px; filter: drop-shadow(0 3px 4px rgba(60,0,10,.25)); }
+    .xs-star { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #FFE9A8; box-shadow: 0 0 6px 2px rgba(255,220,130,.6); animation: xsTw 2.6s ease-in-out infinite; }
+    @keyframes xsTw { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+
+    #xs-snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .xs-flake { position: absolute; top: -12px; border-radius: 50%; background: #fff; animation: xsFall var(--d) linear infinite; animation-delay: var(--dl); }
+    @keyframes xsFall { from { transform: translate(0,-12px); } to { transform: translate(var(--dx), 105vh); } }
+    body.th-xmas .tab-content { position: relative; z-index: 1; }
+    body.th-xmas #backup-banner { position: relative; z-index: 1; }
+
+    /* カードの上に つもった雪 */
+    body.th-xmas .card, body.th-xmas .balance-card { position: relative; }
+    body.th-xmas .card::before, body.th-xmas .balance-card::before {
+      content: ''; position: absolute; left: -3px; right: -3px; top: -10px; height: 22px; pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 100%, #fff 0 9px, transparent 9.6px) 0 0 / 23px 13px repeat-x,
+        radial-gradient(circle at 50% 100%, #fff 0 12px, transparent 12.6px) 9px 0 / 41px 14px repeat-x,
+        linear-gradient(#fff, #fff) 0 12px / 100% 5px no-repeat,
+        radial-gradient(circle at 50% 0, #fff 0 5px, transparent 5.6px) 6px 16px / 31px 6px repeat-x,
+        radial-gradient(circle at 50% 0, #fff 0 3.5px, transparent 4px) 19px 16px / 53px 5px repeat-x;
+      border-radius: 16px 16px 0 0;
+      filter: drop-shadow(0 -1px 1.5px rgba(0,40,20,.22));
+    }
+    body.th-xmas .btn-wg { background: linear-gradient(135deg, #24A066, #157048); color: #fff; }
+
+    /* いまのおかね：プレゼントの箱 */
+    body.th-xmas .balance-card {
+      background:
+        linear-gradient(90deg, transparent calc(78% - 9px), #E9C25A calc(78% - 9px), #F7DC8A 78%, #D9AE3E calc(78% + 9px), transparent calc(78% + 9px)),
+        linear-gradient(150deg, #D62839 0%, #A3102A 100%);
+      box-shadow: 0 10px 26px rgba(0,0,0,.35);
+    }
+    body.th-xmas .balance-card > * { position: relative; z-index: 1; }
+    body.th-xmas .balance-card .xs-bow { position: absolute; z-index: 2; top: -16px; left: calc(78% - 26px); width: 52px; height: 32px; }
+    body.th-xmas .goal-mini { background: rgba(255,255,255,.18); }
+    body.th-xmas .prog-bar { background: rgba(255,255,255,.35); }
+    body.th-xmas .prog-fill, body.th-xmas .goal-pfill {
+      background: repeating-linear-gradient(-45deg, #FFFFFF 0 7px, #E8394F 7px 14px);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.6);
+    }
+
+    /* ボタン・タブ */
+    body.th-xmas .btn-submit { background: linear-gradient(135deg, #24A066, #157048); box-shadow: 0 4px 12px rgba(10,60,35,.4); }
+    body.th-xmas .tab-btn.active { background: #FFF2F3; }
+    body.th-xmas .chart-comment, body.th-xmas .cal-day-recs { background: #FFF2F3; }
+    body.th-xmas .cal-day.today { background: #FFF3C9; }
+    body.th-xmas .money-notif { border-color: #E2B13C; }
+
+    @media (max-width: 480px) {
+      body.th-xmas .app-header { padding-bottom: 84px; }
+      .xs-scene { height: 98px; }
+      .xs-tree { height: 88px; }
+      .xs-snowman { height: 62px; }
+    }
+    @media (min-width: 1024px) {
+      body.th-xmas .app-header { padding-bottom: 112px; }
+      .xs-scene { height: 132px; }
+      .xs-tree { height: 124px; }
+      .xs-tree.sm { height: 60px; }
+      .xs-snowman { height: 86px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .xs-flake, .xs-star { animation: none !important; }
+      .xs-flake { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -1646,7 +1730,126 @@ document.getElementById('name-input').addEventListener('keydown', e => {
   });
 });
 
+
+// ===== SEASON THEME（12月：クリスマスのホーム画面） =====
+const XS_TREE = `<svg viewBox="0 0 100 132" aria-hidden="true">
+  <defs>
+    <radialGradient id="xsGold" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#FFF3C4"/><stop offset=".45" stop-color="#EBC459"/><stop offset="1" stop-color="#B8871E"/></radialGradient>
+    <radialGradient id="xsRed" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#FF9AA6"/><stop offset=".5" stop-color="#E02842"/><stop offset="1" stop-color="#9E0E25"/></radialGradient>
+    <linearGradient id="xsGreen" x1="0" x2="1"><stop offset="0" stop-color="#3DB57A"/><stop offset=".5" stop-color="#1F8A55"/><stop offset="1" stop-color="#11613B"/></linearGradient>
+  </defs>
+  <rect x="45" y="112" width="10" height="14" rx="2" fill="#7A4A26"/>
+  <path d="M50 52 L90 110 Q83 116 75 111 Q67 118 59 112 Q50 118 41 112 Q33 118 25 111 Q17 116 10 110 Z" fill="url(#xsGreen)" stroke="#0E5233" stroke-width="1"/>
+  <path d="M50 52 L63.8 72 Q60 76.5 56 73.5 Q52 78 48 74 Q43.5 77.5 40 73.5 L36.2 72 Z" fill="#FFFFFF"/>
+  <path d="M50 32 L80 82 Q73 88 66 83 Q58 89 50 84 Q42 89 34 83 Q27 88 20 82 Z" fill="url(#xsGreen)" stroke="#0E5233" stroke-width="1"/>
+  <path d="M50 32 L59.6 48 Q56.5 52.5 53 49.5 Q50 53.5 47 49.5 Q43.5 52.5 40.4 48 Z" fill="#FFFFFF"/>
+  <path d="M50 14 L70 54 Q64 59 57 55 Q50 60 43 55 Q36 59 30 54 Z" fill="url(#xsGreen)" stroke="#0E5233" stroke-width="1"/>
+  <path d="M50 14 L58 30 Q55 33.5 52 31 Q49 34 46 31 Q44 33 42 30 Z" fill="#FFFFFF"/>
+  <g fill="#FFFFFF"><ellipse cx="13" cy="108.5" rx="4.5" ry="2.2"/><ellipse cx="87" cy="108.5" rx="4.5" ry="2.2"/><ellipse cx="50" cy="116" rx="5" ry="2"/>
+     <ellipse cx="23" cy="80.5" rx="4" ry="2"/><ellipse cx="77" cy="80.5" rx="4" ry="2"/><ellipse cx="50" cy="86.5" rx="4" ry="1.8"/>
+     <ellipse cx="32.5" cy="52.6" rx="3.4" ry="1.8"/><ellipse cx="67.5" cy="52.6" rx="3.4" ry="1.8"/>
+     <ellipse cx="30" cy="112" rx="3" ry="1.4"/><ellipse cx="70" cy="112" rx="3" ry="1.4"/></g>
+  <path d="M28 96 Q50 106 76 92" stroke="#E9C25A" stroke-width="1.4" fill="none" stroke-dasharray="0.1 4" stroke-linecap="round"/>
+  <path d="M33 70 Q50 78 68 66" stroke="#E9C25A" stroke-width="1.4" fill="none" stroke-dasharray="0.1 4" stroke-linecap="round"/>
+  <g><circle cx="50" cy="44" r="3.6" fill="url(#xsGold)"/><circle cx="38" cy="66" r="4" fill="url(#xsGold)"/><circle cx="62" cy="72" r="3.4" fill="url(#xsRed)"/>
+     <circle cx="50" cy="62" r="3" fill="url(#xsRed)"/><circle cx="27" cy="100" r="4.4" fill="url(#xsGold)"/><circle cx="72" cy="98" r="4.6" fill="url(#xsGold)"/>
+     <circle cx="48" cy="92" r="4.2" fill="url(#xsGold)"/><circle cx="60" cy="104" r="3.2" fill="url(#xsRed)"/><circle cx="37" cy="104" r="3" fill="url(#xsRed)"/>
+     <circle cx="44" cy="76" r="2.6" fill="url(#xsGold)"/><circle cx="57" cy="50" r="2.4" fill="url(#xsGold)"/></g>
+  <path d="M50 1 L53.4 8.8 L61.8 9.6 L55.4 15.2 L57.3 23.4 L50 19 L42.7 23.4 L44.6 15.2 L38.2 9.6 L46.6 8.8 Z" fill="url(#xsGold)" stroke="#C99A1A" stroke-width=".8"/>
+</svg>`;
+const XS_TREE_SM = `<svg viewBox="0 0 60 80" aria-hidden="true">
+  <rect x="27" y="68" width="6" height="9" fill="#7A4A26"/>
+  <path d="M30 6 L54 68 Q42 73 30 69 Q18 73 6 68 Z" fill="#1F8A55" stroke="#0E5233" stroke-width="1"/>
+  <path d="M30 6 L54 68 Q46 71 38 70 Z" fill="#11613B"/>
+  <path d="M30 6 L38.5 28 Q35 32 32 29 Q29 33 26 29 Q23.5 31 21.5 28 Z" fill="#FFFFFF"/>
+  <ellipse cx="9" cy="67" rx="4" ry="1.8" fill="#FFFFFF"/><ellipse cx="51" cy="67" rx="4" ry="1.8" fill="#FFFFFF"/>
+  <circle cx="26" cy="44" r="2.6" fill="#EBC459"/><circle cx="36" cy="56" r="2.6" fill="#E02842"/><circle cx="22" cy="60" r="2.4" fill="#EBC459"/><circle cx="33" cy="30" r="2.2" fill="#EBC459"/>
+</svg>`;
+const XS_SNOWMAN = `<svg viewBox="0 0 70 92" aria-hidden="true">
+  <path d="M14 58 L2 48 M5 51 L1 54" stroke="#6B4320" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+  <path d="M56 58 L68 46 M65 49 L69 52" stroke="#6B4320" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+  <circle cx="35" cy="69" r="21" fill="#FFFFFF" stroke="#C8D6E0" stroke-width="1"/>
+  <path d="M48 54 A21 21 0 0 1 35 90 A24 24 0 0 0 48 54 Z" fill="#DCE6EE"/>
+  <circle cx="35" cy="38" r="15" fill="#FFFFFF" stroke="#C8D6E0" stroke-width="1"/>
+  <circle cx="35" cy="62" r="2" fill="#2A2A2A"/><circle cx="35" cy="71" r="2" fill="#2A2A2A"/><circle cx="35" cy="80" r="2" fill="#2A2A2A"/>
+  <circle cx="30" cy="35" r="1.9" fill="#2A2A2A"/><circle cx="40" cy="35" r="1.9" fill="#2A2A2A"/>
+  <path d="M35 39 L47 41.5 L35 42.6 Z" fill="#F28C28"/>
+  <circle cx="26.5" cy="42" r="2.6" fill="#FFB3B3" opacity=".7"/><circle cx="43.5" cy="43" r="2.6" fill="#FFB3B3" opacity=".7"/>
+  <path d="M30 46 Q35 49 40 46" stroke="#2A2A2A" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+  <path d="M20 50 Q35 57 50 50 L50 55 Q35 62 20 55 Z" fill="#1E8C5A"/>
+  <path d="M26 52.5 L26 57.5 M33 54 L33 59 M40 54 L40 59 M46 52 L46 57" stroke="#E02842" stroke-width="2"/>
+  <path d="M42 55 L47 70 L53 68 L47 54 Z" fill="#1E8C5A"/><path d="M44.5 61 L50 59.5 M46.5 66 L52 64.5" stroke="#E02842" stroke-width="2"/>
+  <rect x="24" y="8" width="22" height="16" rx="2" fill="#2B2B2B"/>
+  <rect x="24" y="18" width="22" height="4" fill="#D62839"/>
+  <rect x="18" y="23" width="34" height="4.5" rx="2.2" fill="#2B2B2B"/>
+  <ellipse cx="42" cy="17" rx="3.4" ry="1.8" transform="rotate(-25 42 17)" fill="#1E8C5A"/><ellipse cx="45.5" cy="17" rx="3.4" ry="1.8" transform="rotate(25 45.5 17)" fill="#1E8C5A"/>
+  <circle cx="43.7" cy="18.6" r="1.6" fill="#E02842"/>
+</svg>`;
+const XS_BOW = `<svg viewBox="0 0 52 32" aria-hidden="true">
+  <path d="M26 16 C14 2 2 4 4 14 C6 22 18 22 26 16 Z" fill="#F2CF6B" stroke="#C99A1A" stroke-width="1.2"/>
+  <path d="M26 16 C38 2 50 4 48 14 C46 22 34 22 26 16 Z" fill="#F2CF6B" stroke="#C99A1A" stroke-width="1.2"/>
+  <path d="M24 17 L16 31 L21 29 L24 32 Z M28 17 L36 31 L31 29 L28 32 Z" fill="#E2B13C"/>
+  <circle cx="26" cy="16" r="5" fill="#E9C25A" stroke="#C99A1A" stroke-width="1.2"/>
+</svg>`;
+
+function currentSeason() {
+  // 確認用：URLに ?season=xmas を付けると、何月でもクリスマス仕様になる
+  try { const q = new URLSearchParams(location.search).get('season'); if (q === 'xmas') return 'xmas'; } catch {}
+  const m = new Date().getMonth() + 1;
+  if (m === 12) return 'xmas';
+  return null;
+}
+function applySeasonTheme() {
+  const season = currentSeason();
+  document.body.classList.toggle('th-xmas', season === 'xmas');
+  document.querySelectorAll('.xs-scene, #xs-snow, .xs-bow').forEach(el => el.remove());
+  if (season !== 'xmas') return;
+
+  // ヘッダーの雪げしき
+  const header = document.querySelector('.app-header');
+  const scene = document.createElement('div');
+  scene.className = 'xs-scene';
+  const W = window.innerWidth;
+  let stars = '';
+  for (let i = 0; i < (W < 520 ? 10 : 24); i++) {
+    stars += `<i class="xs-star" style="left:${(Math.random()*96+2).toFixed(1)}%;top:${(Math.random()*60-30).toFixed(0)}px;animation-delay:${(Math.random()*-2.6).toFixed(2)}s"></i>`;
+  }
+  const smTrees = W < 520
+    ? `<div class="xs-tree sm" style="right:27%">${XS_TREE_SM}</div>`
+    : `<div class="xs-tree sm" style="left:15%">${XS_TREE_SM}</div><div class="xs-tree sm" style="right:16%">${XS_TREE_SM}</div><div class="xs-tree sm" style="right:24%;height:40px">${XS_TREE_SM}</div><div class="xs-tree sm" style="left:23%;height:38px">${XS_TREE_SM}</div>`;
+  scene.innerHTML = `${stars}
+    <svg class="xs-ground" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 16 Q140 2 300 14 T600 10 T1000 12 L1000 40 L0 40 Z" fill="#E4EDF3"/>
+      <path d="M0 24 Q180 12 380 22 T760 18 T1000 22 L1000 40 L0 40 Z" fill="#FFFFFF"/>
+    </svg>
+    ${smTrees}
+    <div class="xs-tree big">${XS_TREE}</div>
+    <div class="xs-snowman">${XS_SNOWMAN}</div>`;
+  header.appendChild(scene);
+  // ツリーの横幅をSVGの比率に合わせる
+  scene.querySelectorAll('.xs-tree svg, .xs-snowman svg').forEach(svg => { svg.style.height = '100%'; svg.style.width = 'auto'; svg.style.display = 'block'; });
+  scene.querySelectorAll('.xs-tree, .xs-snowman').forEach(el => { el.style.display = 'block'; });
+
+  // プレゼントのリボン
+  const bc = document.querySelector('.balance-card');
+  if (bc) { const bow = document.createElement('div'); bow.className = 'xs-bow'; bow.innerHTML = XS_BOW; bc.appendChild(bow); }
+
+  // ふる雪（カードのうしろ）
+  const snow = document.createElement('div');
+  snow.id = 'xs-snow';
+  const n = W < 520 ? 34 : 70;
+  let f = '';
+  for (let i = 0; i < n; i++) {
+    const size = (Math.random() * 4 + 2.5).toFixed(1);
+    const d = (Math.random() * 9 + 9).toFixed(1);
+    f += `<i class="xs-flake" style="left:${(Math.random()*100).toFixed(1)}%;width:${size}px;height:${size}px;opacity:${(Math.random()*.5+.45).toFixed(2)};--d:${d}s;--dl:${(-Math.random()*d).toFixed(1)}s;--dx:${(Math.random()*60-30).toFixed(0)}px"></i>`;
+  }
+  snow.innerHTML = f;
+  document.body.appendChild(snow);
+}
+
 // ===== INIT =====
+applySeasonTheme();
 syncTypeUI();
 renderAll();
 updateTitle();
