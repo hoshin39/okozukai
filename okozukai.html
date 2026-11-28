@@ -1143,45 +1143,92 @@ const SANTA_SVG = `<svg class="santa-svg" viewBox="0 0 412 150" aria-hidden="tru
     a.oncancel = () => { clearInterval(t1); loops.delete(t1); };
   }
 
-  // 1,000円〜：遠くの月の前を影で通り、手前に近づいて大きくなって飛んでいく
-  function santaSwoop(fontPx, moonY, dur = 5800, delay = 300) {
+  // 1,000円〜：遠くの月の前を影で通ったあと、左へ回り込み → 右へ横切り → 折り返して手前に近づく（S字）
+  function santaSwoop(fontPx, moonY, dur = 7600, delay = 300) {
     if (reduce) return;
     const d = spawn(SANTA_SVG, { fontSize: fontPx + 'px', zIndex: '2', transformOrigin: '50% 50%' });
     const w = d.offsetWidth, h = d.offsetHeight, Wv = W(), Hv = H();
-    const pts = [
-      [0,   Wv + 30,   moonY - 22, .2,   0,  0],
-      [.2,  Wv * .76,  moonY - 12, .23, -1,  0],
-      [.4,  Wv * .5,   moonY - 4,  .27, -2,  0],
-      [.52, Wv * .46,  Hv * .36,   .46, -9, .35],
-      [.66, Wv * .43,  Hv * .5,    .94, -6,  1],
-      [.8,  Wv * .38,  Hv * .56,  1.06, -3,  1],
-      [1,   -w * .75,  Hv * .62,  1.45,  0,  1]
+    const mf = moonY / Hv;
+    // [時間, x(画面幅の割合), y(画面高さの割合), 大きさ, 明るさ(0=影)]
+    const K = [
+      [0,    1.14, mf - .035, .2,   0],
+      [.2,   .5,   mf,        .27,  0],
+      [.3,   .27,  mf + .045, .31,  .15],
+      [.38,  .14,  mf + .13,  .36,  .55],
+      [.46,  .2,   mf + .2,   .43,  1],
+      [.57,  .5,   mf + .25,  .56,  1],
+      [.67,  .74,  mf + .29,  .7,   1],
+      [.75,  .78,  mf + .37,  .82,  1],
+      [.83,  .64,  mf + .43,  .94,  1],
+      [.91,  .5,   mf + .46,  1.06, 1],
+      [1,    .42,  mf + .58,  1.75, 1]
     ];
-    const a = d.animate(pts.map(([t, x, y, sc, r, b]) => ({ offset: t,
-      transform: `translate(${x - w / 2}px,${y - h / 2}px) scale(${sc}) rotate(${r}deg)`, filter: `brightness(${b})` })),
-      { duration: dur, delay, easing: 'linear', fill: 'both' });
+    const cr = (p0, p1, p2, p3, t) => .5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+    const kn = i => K[Math.max(0, Math.min(K.length - 1, i))];
+    const N = 180, P = [];
+    for (let n = 0; n <= N; n++) {
+      const T = n / N;
+      let j = 0;
+      while (j < K.length - 2 && T > K[j + 1][0]) j++;
+      const f = (T - K[j][0]) / (K[j + 1][0] - K[j][0]);
+      const v = [1, 2, 3, 4].map(c => cr(kn(j - 1)[c], kn(j)[c], kn(j + 1)[c], kn(j + 2)[c], f));
+      P.push({ T, x: v[0] * Wv, y: v[1] * Hv, s: Math.max(.15, v[2]), b: Math.min(1, Math.max(0, v[3])) });
+    }
+    // 進む向き（左向き=+1、右向き=-1、折り返しの途中は細くなって反転して見える）と、上り下りの傾き
+    const step = Wv * .55 / (N * .4);
+    const raw = P.map((p, i) => {
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const face = -Math.tanh(dx / step);
+      const tilt = Math.max(-16, Math.min(16, Math.atan2(dy, Math.max(Math.abs(dx), step * .8)) * 180 / Math.PI * .55)) * (dx < 0 ? -1 : 1);
+      return { face, tilt };
+    });
+    const smooth = (i, key) => { let t = 0, c = 0; for (let k = -4; k <= 4; k++) { const q = raw[i + k]; if (q) { t += q[key]; c++; } } return t / c; };
+    const facing = [];
+    const frames = P.map((p, i) => {
+      const fc = smooth(i, 'face'), sx = (fc < 0 ? -1 : 1) * Math.max(.12, Math.abs(fc));
+      facing.push(sx > 0 ? 1 : -1);
+      const op = p.T > .9 ? Math.max(0, 1 - (p.T - .9) / .1) : 1;
+      return { offset: p.T, opacity: op, filter: `brightness(${p.b})`,
+        transform: `translate(${p.x - w / 2}px,${p.y - h / 2}px) rotate(${smooth(i, 'tilt')}deg) scale(${sx * p.s},${p.s})` };
+    });
+    const a = d.animate(frames, { duration: dur, delay, easing: 'linear', fill: 'both' });
+    const faceNow = () => facing[Math.max(0, Math.min(N, Math.round(((a.currentTime || 0) - delay) / dur * N)))];
     let t1 = null, t2 = null;
     const stop = () => { clearInterval(t1); clearInterval(t2); loops.delete(t1); loops.delete(t2); };
     a.onfinish = () => { stop(); d.remove(); };
     a.oncancel = stop;
-    later(() => { t1 = trailFrom(d, ['✨', '⭐', '✨', '❄️'], 55, r => r.width / w); }, delay);
+    // きらきらはソリのうしろ側から
+    later(() => {
+      t1 = setInterval(() => {
+        const r = rect(d), k = r.height / h;
+        if (r.right < 0 || r.left > Wv || ((a.currentTime || 0) - delay) / dur > .9) return;
+        const left = faceNow() > 0;
+        const p = spawn(pick(['✨', '⭐', '✨', '❄️']), { left: (left ? r.right - 8 * k : r.left + 8 * k - 10) + 'px', top: (r.top + r.height * rnd(.45, .85)) + 'px', fontSize: (7 + 12 * k) + 'px' });
+        anim(p, [{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${rnd(-10, 10) * k}px,${rnd(20, 60) * k}px) scale(.3)`, opacity: 0 }],
+          { duration: 900, easing: 'ease-out' });
+      }, 55);
+      loops.add(t1);
+    }, delay);
+    // 近くに来てからプレゼントを落とす
     later(() => {
       t2 = setInterval(() => {
         const r = rect(d);
         if (r.right < 30 || r.left > Wv - 30) return;
-        const x = r.left + r.width * rnd(.72, .9), y = r.top + r.height * .8;
+        const fx = faceNow() > 0 ? rnd(.72, .9) : rnd(.1, .28);
+        const x = r.left + r.width * fx, y = r.top + r.height * .8;
         const g = spawn(pick(['🎁', '🎁', '🧸', '🍬']), { left: x + 'px', top: y + 'px', fontSize: rnd(22, 30) + 'px' });
-        const floor = Hv - 46 - y, spin = rnd(-200, 200);
+        const floor = Math.max(40, Hv - 46 - y), spin = rnd(-200, 200);
         anim(g, [
           { transform: 'translate(0,0) rotate(0deg) scale(.6)', opacity: 1 },
           { transform: `translate(${rnd(-24, 24)}px,${floor}px) rotate(${spin}deg) scale(1)`, opacity: 1, offset: .82 },
           { transform: `translate(${rnd(-24, 24)}px,${floor - 18}px) rotate(${spin * 1.1}deg) scale(1)`, opacity: 1, offset: .9 },
           { transform: `translate(${rnd(-24, 24)}px,${floor}px) rotate(${spin * 1.2}deg) scale(1)`, opacity: 0 }
         ], { duration: 1500, easing: 'cubic-bezier(.45,0,.9,.6)' });
-      }, 380);
+      }, 420);
       loops.add(t2);
-    }, delay + dur * .6);
-    later(() => { clearInterval(t2); loops.delete(t2); }, delay + dur * .94);
+    }, delay + dur * .55);
+    later(() => { clearInterval(t2); loops.delete(t2); }, delay + dur * .9);
   }
 
   return { clear, fall, burst, night, moon, santaPass, santaSwoop, W, H };
@@ -1193,8 +1240,8 @@ function christmasEffect(amount) {
   const k = Math.min(window.innerWidth, 520) / 364;
   if (amount >= 1000) {
     const moonSize = Math.round(124 * k), moonTop = Math.round(sfx.H() * .19);
-    sfx.night(7200);
-    sfx.moon(sfx.W() / 2, moonTop, moonSize, 7200);
+    sfx.night(9600);
+    sfx.moon(sfx.W() / 2, moonTop, moonSize, 9600);
     sfx.fall(['❄️', '❅', '❆'], 36, { size: [10, 22], color: '#EAF4FF', spread: 3.6, dur: [3.4, 5] });
     sfx.santaSwoop(31 * k, moonTop + moonSize / 2);
     showMoneyNotif('🎅', `+${label}${yen()}！メリークリスマス！`);
