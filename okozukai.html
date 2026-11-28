@@ -198,6 +198,32 @@
     .mbtn-ok { background: linear-gradient(135deg, #FFD93D, #FF6B9D); color: white; }
     .mbtn-danger { background: var(--pink); color: white; }
 
+    /* SEASON FX（12月：サンタのソリ） */
+    #season-fx { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 1900; }
+    #season-fx .sp { position: absolute; left: 0; top: 0; line-height: 1; white-space: nowrap; will-change: transform, opacity; user-select: none; }
+    #season-fx .s-night { position: absolute; inset: 0; background: linear-gradient(180deg, #0B1640 0%, #1C3474 62%, #3B4F8F 100%); opacity: 0; }
+    #season-fx .s-moon { position: absolute; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #FFFDF0 0 30%, #FFF1B8 62%, #F6DE87 100%); box-shadow: 0 0 40px 12px rgba(255,236,160,.45); }
+    #season-fx .s-twinkle { position: absolute; color: #FFF8D6; font-size: 10px; animation: sTw 1.2s ease-in-out infinite alternate; }
+    @keyframes sTw { from { opacity: .25; } to { opacity: 1; } }
+    #season-fx .santa-svg { display: block; width: 7.4em; height: auto; overflow: visible; }
+    #season-fx .santa-svg .rd { animation: sBob .34s ease-in-out infinite alternate; }
+    #season-fx .santa-svg g:nth-of-type(2) > .rd { animation-delay: -.11s; }
+    #season-fx .santa-svg g:nth-of-type(3) > .rd { animation-delay: -.22s; }
+    @keyframes sBob { from { transform: translateY(2px); } to { transform: translateY(-3px); } }
+    #season-fx .santa-svg .leg { transform-box: fill-box; }
+    #season-fx .santa-svg .leg-f, #season-fx .santa-svg .leg-f2 { transform-origin: 100% 0; animation: sLegF .34s ease-in-out infinite alternate; }
+    #season-fx .santa-svg .leg-b, #season-fx .santa-svg .leg-b2 { transform-origin: 0 0; animation: sLegB .34s ease-in-out infinite alternate; }
+    #season-fx .santa-svg .leg-f2, #season-fx .santa-svg .leg-b2 { animation-delay: -.17s; }
+    @keyframes sLegF { from { transform: rotate(-16deg); } to { transform: rotate(14deg); } }
+    @keyframes sLegB { from { transform: rotate(14deg); } to { transform: rotate(-16deg); } }
+    #season-fx .santa-svg .sl { transform-box: fill-box; transform-origin: 50% 100%; animation: sSway 1.1s ease-in-out infinite alternate; }
+    @keyframes sSway { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-2px) rotate(1.5deg); } }
+    #season-fx .santa-svg .wave-arm { transform-box: fill-box; transform-origin: 100% 100%; animation: sWave .45s ease-in-out infinite alternate; }
+    @keyframes sWave { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+    #season-fx .santa-svg .rnose { filter: drop-shadow(0 0 3px #FF4040) drop-shadow(0 0 6px rgba(255,64,64,.7)); animation: sGlow .8s ease-in-out infinite alternate; }
+    @keyframes sGlow { from { opacity: .75; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { #season-fx * { animation: none !important; } }
+
     /* MONEY NOTIFICATION */
     .money-notif { position: fixed; top: -120px; left: 50%; transform: translateX(-50%); background: white; border-radius: 16px; padding: 16px 24px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.2); z-index: 2000; transition: top 0.4s cubic-bezier(0.175,0.885,0.32,1.275); border: 3px solid var(--yellow); min-width: 220px; white-space: nowrap; }
     .money-notif.show { top: 20px; }
@@ -447,6 +473,9 @@
 <!-- Coin Burst -->
 <div class="coin-burst" id="coin-burst"></div>
 
+<!-- Season FX -->
+<div id="season-fx" aria-hidden="true"></div>
+
 <!-- Screen Flash -->
 <div class="screen-flash" id="screen-flash"></div>
 
@@ -631,7 +660,7 @@ function addRecord() {
   document.getElementById('inp-amt').value = '';
   document.getElementById('inp-memo').value = '';
 
-  moneyEffect(amount, type === 'income');
+  moneyEffect(amount, type === 'income', date);
   renderAll();
 
   if (type === 'income' && goalAmt !== null && !wasGoalMet && getBalance() >= goalAmt) {
@@ -871,8 +900,9 @@ function updateGoalProgress() {
 }
 
 // ===== ANIMATION =====
-function moneyEffect(amount, isIncome) {
+function moneyEffect(amount, isIncome, date) {
   if (!isIncome) { triggerSmallBurst(); return; }
+  if (isDecember(date)) { christmasEffect(amount); return; }
   if (amount >= 1000) {
     triggerCoinShower(true);
     flashScreen();
@@ -944,6 +974,238 @@ function showMoneyNotif(emoji, text) {
   const el = document.getElementById('money-notif');
   el.classList.add('show');
   setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ===== SEASON FX（12月：サンタのソリ） =====
+function isDecember(date) { return typeof date === 'string' && date.slice(5, 7) === '12'; }
+
+const sfx = (() => {
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const box = () => document.getElementById('season-fx');
+  const W = () => window.innerWidth, H = () => window.innerHeight;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const timers = new Set(), loops = new Set();
+  const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
+
+  function spawn(html, css = {}, cls = 'sp') {
+    const d = document.createElement('div');
+    d.className = cls; d.innerHTML = html;
+    Object.assign(d.style, css);
+    box().appendChild(d);
+    return d;
+  }
+  function anim(node, frames, opts) {
+    const a = node.animate(frames, Object.assign({ fill: 'both' }, opts));
+    a.onfinish = () => node.remove();
+    return a;
+  }
+  function rect(el) { return el.getBoundingClientRect(); }
+  function clear() {
+    timers.forEach(clearTimeout); timers.clear();
+    loops.forEach(clearInterval); loops.clear();
+    const b = box();
+    if (b.getAnimations) b.getAnimations({ subtree: true }).forEach(a => a.cancel());
+    b.innerHTML = '';
+  }
+  function fall(ems, n, o = {}) {
+    const { size = [16, 28], dur = [2.8, 4.4], sway = 36, spread = 1.4, color = '' } = o;
+    n = reduce ? Math.ceil(n / 4) : n;
+    for (let i = 0; i < n; i++) {
+      const d = spawn(pick(ems), { left: rnd(-30, W() + 10) + 'px', top: '-40px', fontSize: rnd(...size) + 'px', color });
+      const s = rnd(-sway, sway), r = rnd(-320, 320), h = H() + 70;
+      anim(d, [
+        { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+        { transform: `translate(${s}px,${h * .35}px) rotate(${r * .35}deg)`, opacity: 1, offset: .35 },
+        { transform: `translate(${-s}px,${h * .7}px) rotate(${r * .7}deg)`, opacity: 1, offset: .7 },
+        { transform: `translate(${s * .5}px,${h}px) rotate(${r}deg)`, opacity: .3 }
+      ], { duration: rnd(...dur) * 1000, delay: rnd(0, spread * 1000), easing: 'linear' });
+    }
+  }
+  function burst(x, y, ems, n) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rnd(-.12, .12), r = rnd(50, 120), size = 22;
+      const d = spawn(pick(ems), { left: (x - size / 2) + 'px', top: (y - size / 2) + 'px', fontSize: size + 'px' });
+      anim(d, [
+        { transform: 'translate(0,0) scale(.6)', opacity: 1 },
+        { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r - 30}px) scale(1)`, opacity: 1, offset: .6 },
+        { transform: `translate(${Math.cos(a) * r * 1.1}px,${Math.sin(a) * r}px) scale(.2)`, opacity: 0 }
+      ], { duration: 1000 + rnd(-150, 200), delay: rnd(0, 120), easing: 'cubic-bezier(.2,.7,.3,1)' });
+    }
+  }
+  function night(dur) {
+    const d = spawn('', {}, 's-night');
+    box().prepend(d);
+    anim(d, [{ opacity: 0 }, { opacity: .93, offset: .12 }, { opacity: .93, offset: .82 }, { opacity: 0 }], { duration: dur, easing: 'ease-in-out' });
+    for (let i = 0; i < 22; i++) {
+      const s = document.createElement('span');
+      s.className = 's-twinkle'; s.textContent = '✦';
+      s.style.left = rnd(4, 96) + '%'; s.style.top = rnd(3, 62) + '%';
+      s.style.fontSize = rnd(7, 13) + 'px'; s.style.animationDelay = rnd(0, 1.2) + 's';
+      d.appendChild(s);
+    }
+  }
+  function moon(cx, top, size, dur) {
+    const d = spawn('', { left: (cx - size / 2) + 'px', top: top + 'px', width: size + 'px', height: size + 'px' }, 's-moon');
+    const n = box().querySelector('.s-night');
+    if (n) n.after(d);
+    anim(d, [{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'scale(1)', offset: .15 }, { opacity: 1, offset: .82 }, { opacity: 0 }], { duration: dur, easing: 'ease-out' });
+  }
+  function trailFrom(node, ems, every, scaleOf) {
+    const t = setInterval(() => {
+      const r = rect(node);
+      if (r.right < 0 || r.left > W()) return;
+      const k = scaleOf ? scaleOf(r) : 1;
+      const p = spawn(pick(ems), { left: (r.right - 8 * k) + 'px', top: (r.top + r.height * rnd(.45, .85)) + 'px', fontSize: (7 + 12 * k) + 'px' });
+      anim(p, [{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${rnd(-6, 14) * k}px,${rnd(20, 60) * k}px) scale(.3)`, opacity: 0 }],
+        { duration: 900, easing: 'ease-out' });
+    }, every);
+    loops.add(t);
+    return t;
+  }
+
+  // サンタとトナカイのイラスト（左向き）
+function reindeer(x, lead) {
+  const nose = lead
+    ? '<circle class="rnose" cx="-1" cy="38.5" r="4.2" fill="#FF2B2B"/><circle cx="-2.4" cy="37" r="1.2" fill="#FFD0D0"/>'
+    : '<circle cx="-1" cy="38.5" r="3.2" fill="#3A2418"/>';
+  return `<g transform="translate(${x},28)"><g class="rd">
+    <g class="leg leg-b"><path d="M48 72 L57 84 L67 87" stroke="#7A4A26" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g class="leg leg-f"><path d="M28 72 L21 84 L12 87" stroke="#7A4A26" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <path d="M61 57 q11 -9 10 3 q-4 4 -10 -1z" fill="#FFF7EC"/>
+    <ellipse cx="38" cy="64" rx="25" ry="13" fill="#A8693A"/>
+    <ellipse cx="40" cy="70" rx="16" ry="6" fill="#E9C9A0"/>
+    <path d="M22 60 L9 40 L21 33 L33 56 Z" fill="#A8693A"/>
+    <g class="leg leg-f2"><path d="M24 72 L16 84 L7 86" stroke="#A8693A" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="86" r="3.2" fill="#4A2E1A"/></g>
+    <g class="leg leg-b2"><path d="M54 72 L64 84 L74 86" stroke="#A8693A" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="74" cy="86" r="3.2" fill="#4A2E1A"/></g>
+    <path d="M14 30 L12 18 L6 12 M12 18 L16 9 M13 24 L6 22" stroke="#7A4A26" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M20 30 L23 17 L19 8 M23 17 L30 11 M22 23 L29 22" stroke="#7A4A26" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="25" cy="32" rx="6.5" ry="2.8" transform="rotate(-25 25 32)" fill="#8E5530"/>
+    <ellipse cx="13" cy="36" rx="11.5" ry="8.5" fill="#A8693A"/>
+    <ellipse cx="4" cy="40" rx="6.5" ry="5.5" fill="#C99363"/>
+    ${nose}
+    <circle cx="12" cy="33.5" r="2" fill="#2A1A10"/><circle cx="11.4" cy="32.8" r=".7" fill="#FFF"/>
+    <path d="M17 51 Q24 58 32 51" stroke="#1E7B45" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+    <circle cx="24" cy="57" r="3.4" fill="#FFD23F" stroke="#C99A1A" stroke-width="1"/>
+  </g></g>`;
+}
+
+const SANTA_SVG = `<svg class="santa-svg" viewBox="0 0 412 150" aria-hidden="true">
+  <polyline points="292,95 178,83 104,83 30,83" fill="none" stroke="#7A4A26" stroke-width="2"/>
+  <path d="M238 106 L212 92" stroke="#7A4A26" stroke-width="3" stroke-linecap="round"/>
+  ${reindeer(154, false)}${reindeer(80, false)}${reindeer(6, true)}
+  <g class="sl">
+    <path d="M224 136 C206 136 205 118 221 116" stroke="#E2AE2F" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M224 136 L400 136" stroke="#E2AE2F" stroke-width="6" stroke-linecap="round"/>
+    <path d="M262 120 L262 136 M372 120 L372 136" stroke="#E2AE2F" stroke-width="5"/>
+    <rect x="356" y="36" width="18" height="18" rx="2" fill="#4ECDC4"/><rect x="363" y="36" width="4" height="18" fill="#FFF"/>
+    <rect x="376" y="42" width="17" height="15" rx="2" fill="#FFD93D"/><rect x="376" y="47.5" width="17" height="4" fill="#FF6B9D"/>
+    <path d="M350 98 Q342 56 372 50 Q402 52 396 98 Z" fill="#8B5A2B"/>
+    <path d="M362 52 Q372 58 384 52" stroke="#6B4320" stroke-width="2.5" fill="none"/>
+    <path d="M296 104 Q292 66 322 59 Q350 61 352 104 Z" fill="#D62839"/>
+    <rect x="295" y="88" width="58" height="9" fill="#2B2B2B"/>
+    <rect x="306" y="85.5" width="12" height="14" rx="2" fill="none" stroke="#FFD23F" stroke-width="2.6"/>
+    <circle cx="318" cy="46" r="15" fill="#FFD9BE"/>
+    <path d="M302 46 C300 72 315 82 322 82 C333 80 339 66 336 48 C330 55 311 55 302 46 Z" fill="#FFFFFF"/>
+    <path d="M303 53 Q310 47 318 52 Q310 57 303 53 Z" fill="#EDEDED"/>
+    <circle cx="306" cy="47" r="3.8" fill="#F59C88"/>
+    <path d="M309 40.5 q3.5 -3.2 7 0" stroke="#3A2A22" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+    <circle cx="322" cy="46" r="3.6" fill="#FF9F9F" opacity=".6"/>
+    <path d="M303 34 C304 12 330 2 348 12 C358 18 364 28 366 38 L358 40 C354 31 348 27 341 27 L334 34 Z" fill="#D62839"/>
+    <rect x="300" y="27" width="39" height="10" rx="5" fill="#FFFFFF"/>
+    <ellipse cx="312" cy="37.6" rx="5.5" ry="2.2" fill="#FFFFFF"/>
+    <circle cx="364" cy="41" r="6.5" fill="#FFFFFF"/>
+    <path d="M232 84 C224 66 244 58 253 72 L268 100 L384 100 L388 86 Q392 79 400 82 L407 112 Q407 126 394 126 L256 126 Q238 126 235 110 Z" fill="#C8102E"/>
+    <path d="M241 112 L405 112" stroke="#FFD23F" stroke-width="4"/>
+    <circle cx="246" cy="74" r="5" fill="#FFD23F"/>
+    <path d="M326 77 L298 93" stroke="#D62839" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="298" cy="93" r="5.5" fill="#FFFFFF"/><circle cx="292" cy="95" r="6" fill="#2E8B57"/>
+    <g class="wave-arm">
+      <path d="M314 72 L289 52" stroke="#D62839" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="289" cy="52" r="5.5" fill="#FFFFFF"/>
+      <ellipse cx="284" cy="46" rx="6.5" ry="7.5" fill="#2E8B57"/><ellipse cx="290" cy="43" rx="2.6" ry="3.6" fill="#2E8B57"/>
+    </g>
+  </g>
+</svg>`;
+
+  // 500円〜：サンタが手をふりながら横切る
+  function santaPass(fontPx) {
+    if (reduce) return;
+    const d = spawn(SANTA_SVG, { top: (H() * .24) + 'px', fontSize: fontPx + 'px' });
+    const w = d.offsetWidth, x0 = W() + 10, x1 = -w - 10, frames = [];
+    for (let k = 0; k <= 12; k++) {
+      const t = k / 12;
+      frames.push({ transform: `translate(${x0 + (x1 - x0) * t}px,${-34 * Math.sin(Math.PI * t)}px)` });
+    }
+    const a = d.animate(frames, { duration: 3800, easing: 'linear', fill: 'both' });
+    const t1 = trailFrom(d, ['✨', '⭐', '✨'], 70);
+    a.onfinish = () => { clearInterval(t1); loops.delete(t1); d.remove(); };
+    a.oncancel = () => { clearInterval(t1); loops.delete(t1); };
+  }
+
+  // 1,000円〜：遠くの月の前を影で通り、手前に近づいて大きくなって飛んでいく
+  function santaSwoop(fontPx, moonY, dur = 5800, delay = 300) {
+    if (reduce) return;
+    const d = spawn(SANTA_SVG, { fontSize: fontPx + 'px', zIndex: '2', transformOrigin: '50% 50%' });
+    const w = d.offsetWidth, h = d.offsetHeight, Wv = W(), Hv = H();
+    const pts = [
+      [0,   Wv + 30,   moonY - 22, .2,   0,  0],
+      [.2,  Wv * .76,  moonY - 12, .23, -1,  0],
+      [.4,  Wv * .5,   moonY - 4,  .27, -2,  0],
+      [.52, Wv * .46,  Hv * .36,   .46, -9, .35],
+      [.66, Wv * .43,  Hv * .5,    .94, -6,  1],
+      [.8,  Wv * .38,  Hv * .56,  1.06, -3,  1],
+      [1,   -w * .75,  Hv * .62,  1.45,  0,  1]
+    ];
+    const a = d.animate(pts.map(([t, x, y, sc, r, b]) => ({ offset: t,
+      transform: `translate(${x - w / 2}px,${y - h / 2}px) scale(${sc}) rotate(${r}deg)`, filter: `brightness(${b})` })),
+      { duration: dur, delay, easing: 'linear', fill: 'both' });
+    let t1 = null, t2 = null;
+    const stop = () => { clearInterval(t1); clearInterval(t2); loops.delete(t1); loops.delete(t2); };
+    a.onfinish = () => { stop(); d.remove(); };
+    a.oncancel = stop;
+    later(() => { t1 = trailFrom(d, ['✨', '⭐', '✨', '❄️'], 55, r => r.width / w); }, delay);
+    later(() => {
+      t2 = setInterval(() => {
+        const r = rect(d);
+        if (r.right < 30 || r.left > Wv - 30) return;
+        const x = r.left + r.width * rnd(.72, .9), y = r.top + r.height * .8;
+        const g = spawn(pick(['🎁', '🎁', '🧸', '🍬']), { left: x + 'px', top: y + 'px', fontSize: rnd(22, 30) + 'px' });
+        const floor = Hv - 46 - y, spin = rnd(-200, 200);
+        anim(g, [
+          { transform: 'translate(0,0) rotate(0deg) scale(.6)', opacity: 1 },
+          { transform: `translate(${rnd(-24, 24)}px,${floor}px) rotate(${spin}deg) scale(1)`, opacity: 1, offset: .82 },
+          { transform: `translate(${rnd(-24, 24)}px,${floor - 18}px) rotate(${spin * 1.1}deg) scale(1)`, opacity: 1, offset: .9 },
+          { transform: `translate(${rnd(-24, 24)}px,${floor}px) rotate(${spin * 1.2}deg) scale(1)`, opacity: 0 }
+        ], { duration: 1500, easing: 'cubic-bezier(.45,0,.9,.6)' });
+      }, 380);
+      loops.add(t2);
+    }, delay + dur * .6);
+    later(() => { clearInterval(t2); loops.delete(t2); }, delay + dur * .94);
+  }
+
+  return { clear, fall, burst, night, moon, santaPass, santaSwoop, W, H };
+})();
+
+function christmasEffect(amount) {
+  sfx.clear();
+  const label = amount.toLocaleString();
+  const k = Math.min(window.innerWidth, 520) / 364;
+  if (amount >= 1000) {
+    const moonSize = Math.round(124 * k), moonTop = Math.round(sfx.H() * .19);
+    sfx.night(7200);
+    sfx.moon(sfx.W() / 2, moonTop, moonSize, 7200);
+    sfx.fall(['❄️', '❅', '❆'], 36, { size: [10, 22], color: '#EAF4FF', spread: 3.6, dur: [3.4, 5] });
+    sfx.santaSwoop(31 * k, moonTop + moonSize / 2);
+    showMoneyNotif('🎅', `+${label}${yen()}！メリークリスマス！`);
+  } else if (amount >= 500) {
+    sfx.fall(['❄️', '❄️', '❅'], 18, { size: [12, 22], color: '#8DB8E8', spread: 1.8 });
+    sfx.santaPass(30 * k);
+    showMoneyNotif('🔔', `+${label}${yen()}！やったね！`);
+  } else {
+    const r = document.querySelector('.btn-submit').getBoundingClientRect();
+    sfx.burst(r.left + r.width / 2, r.top, ['❄️', '🔔', '🎁', '⭐'], 10);
+  }
 }
 
 function goalAchievedEffect() {
